@@ -1,0 +1,22 @@
+{
+  "name": "evoproof",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "verify:demo": "node --disable-warning=ExperimentalWarning backend/demo.js",
+    "start:remote": "node backend/server.js",
+    "catalog:generate": "node backend/write-catalog.js",
+    "research:score": "node research/score-agent-study.js"
+  },
+  "dependencies": {
+    "@forge/api": "^8.5.1",
+    "@forge/events": "^3.0.11",
+    "@forge/kvs": "^2.1.3",
+    "@forge/resolver": "^2.0.2"
+  }
+}

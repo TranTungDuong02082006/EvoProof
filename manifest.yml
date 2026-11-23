@@ -1,0 +1,85 @@
+modules:
+  jira:issuePanel:
+    - key: evoproof-passport
+      title: EvoProof
+      resource: passport
+      icon: resource:passport;icon.svg
+      resolver:
+        function: jira-resolver
+  rovo:mcp:
+    - key: evoproof-mcp
+      name: EvoProof
+      tools:
+        - get_engineering_context
+        - request_assessment
+        - get_assessment
+  action:
+    - key: get_engineering_context
+      name: Get engineering context
+      description: Read the approved contract and supported revisions for a Jira issue.
+      actionVerb: GET
+      function: get-context
+      inputs:
+        issue_key: { title: Jira issue, type: string, required: true, description: Jira issue key }
+    - key: request_assessment
+      name: Request assessment
+      description: Request independent verification for a supported revision of a Jira issue.
+      actionVerb: TRIGGER
+      function: request-run
+      inputs:
+        issue_key: { title: Jira issue, type: string, required: true, description: Jira issue key }
+        base_sha: { title: Base SHA, type: string, required: true, description: Approved base revision hash }
+        candidate_sha: { title: Candidate SHA, type: string, required: true, description: Approved candidate revision hash }
+        contract_version: { title: Contract version, type: string, required: true, description: Approved engineering contract version }
+        request_id: { title: Request ID, type: string, required: false, description: Stable ID for retries or a fresh ID for an explicit rerun }
+    - key: get_assessment
+      name: Get assessment
+      description: Read verification status and evidence for an authorized Jira issue and run.
+      actionVerb: GET
+      function: get-run
+      inputs:
+        issue_key: { title: Jira issue, type: string, required: true, description: Jira issue key }
+        run_id: { title: Run ID, type: string, required: true, description: Run ID returned by EvoProof }
+  consumer:
+    - key: evoproof-consumer
+      queue: evoproof-assessment
+      function: consume-run
+  function:
+    - key: jira-resolver
+      handler: index.resolveJira
+    - key: get-context
+      handler: index.getEngineeringContext
+    - key: request-run
+      handler: index.requestAssessment
+    - key: get-run
+      handler: index.getAssessment
+    - key: consume-run
+      handler: index.consume
+      timeoutSeconds: 180
+
+resources:
+  - key: passport
+    path: static/backend-integration
+
+remotes:
+  - key: evoproof-runner
+    baseUrl: ${EVO_REMOTE_URL}
+    operations: [compute, storage]
+    storage:
+      inScopeEUD: true
+
+permissions:
+  scopes:
+    - read:jira-work
+    - read:jira-user
+    - storage:app
+
+app:
+  id: ${EVO_FORGE_APP_ID}
+  runtime:
+    name: nodejs24.x
+
+environment:
+  variables:
+    - EVO_FORGE_APP_ID
+    - EVO_REMOTE_URL
