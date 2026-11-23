@@ -12,12 +12,12 @@ Phạm vi là fixture TypeScript do team kiểm soát. Jira là tích hợp bắ
 
 | Thành viên | Vai trò | Nhánh | Chịu trách nhiệm chính |
 | --- | --- | --- | --- |
-| dk0z | Frontend | `dk0z` | Jira UI, UX của Passport, hướng dẫn sử dụng và video |
-| Long Ha | Database | Username GitHub của Long Ha, chờ xác nhận chuỗi chính xác | Lưu trữ, dữ liệu mẫu, điều phối đánh giá |
-| Mingpham | Deploy-server | `Mingpham` | Môi trường, deploy, cách ly runner, cài đặt và vận hành |
-| TranTungDuong02082006 | AI-backend | `TranTungDuong02082006` | Forge backend, verifier, Atlassian MCP, chốt bản tích hợp và nội dung Devpost |
+| dk0z | Frontend | `frontend` | Jira UI, UX của Passport, hướng dẫn sử dụng và video |
+| Long Ha | Database | `database` | Lưu trữ, dữ liệu mẫu, điều phối đánh giá |
+| Mingpham | Deploy-server | `deploy-server` | Môi trường, deploy, cách ly runner, cài đặt và vận hành |
+| TranTungDuong02082006 | AI-backend | `ai-backend` | Forge backend, verifier, Atlassian MCP, chốt bản tích hợp và nội dung Devpost |
 
-Mỗi người gửi PR từ nhánh của mình vào `main`. Tên hiển thị **Long Ha** dùng trong tài liệu, còn tên nhánh phải trùng username. Long Ha có thể chuẩn bị công việc ngay trong khi team xác nhận username.
+Mỗi người làm việc trên nhánh mang tên vai trò trong bảng và gửi PR từ nhánh đó vào `main`.
 
 ## 2. Đầu vào và đầu ra thống nhất để làm song song
 
