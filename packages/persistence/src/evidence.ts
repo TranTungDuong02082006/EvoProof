@@ -33,8 +33,17 @@ export function validateResult(expected: ResultIdentity, input: unknown) {
   if (new Set(result.checks.map(check => check.id)).size !== result.checks.length) {
     throw new PersistenceError('integrity')
   }
-  if (Buffer.byteLength(canonicalJson(result)) > maxResultBytes) throw new PersistenceError('too_large')
+  if (Buffer.byteLength(canonicalJson(result, 'jsonb')) > maxResultBytes) throw new PersistenceError('too_large')
   return { result, acceptedResultDigest: digest(result) }
+}
+
+export class PassportBudgetError extends PersistenceError {
+  readonly resultDigest: string
+
+  constructor(resultDigest: string) {
+    super('too_large')
+    this.resultDigest = resultDigest
+  }
 }
 
 export function buildPassport(scope: FrozenScope, expected: ResultIdentity, input: unknown, budget = maxPassportBytes) {
@@ -58,7 +67,7 @@ export function buildPassport(scope: FrozenScope, expected: ResultIdentity, inpu
   if (!fits()) {
     payload.logs = []
     payload.logsTruncated = result.logs.length > 0
-    if (!fits()) throw new PersistenceError('too_large')
+    if (!fits()) throw new PassportBudgetError(acceptedResultDigest)
   }
   return { payload, acceptedResultDigest, passportDigest: digest(payload) }
 }

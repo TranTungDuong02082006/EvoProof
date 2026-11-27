@@ -4,6 +4,7 @@ import { buildPassport } from '../evidence.ts'
 import { digest, freezeScope, hash, id, PersistenceError, sha, timestamp } from '../scope.ts'
 import type { FrozenScope } from '../scope.ts'
 import type { Change, ReviewStore, Stored } from './store.ts'
+import type { PublicationFence } from './publication.ts'
 
 export type Principal = { installationId: string; actorId: string }
 type Action = 'read' | 'approve' | 'submit' | 'dispatch' | 'publish' | 'decide' | 'select'
@@ -36,10 +37,12 @@ const revisionSchema = z.strictObject({repository: id, base: sha, candidate: sha
 export class ReviewPersistence {
   readonly #store: ReviewStore
   readonly #authorize: Authorize
+  readonly #publicationFence: PublicationFence
 
-  constructor(store: ReviewStore, authorize: Authorize) {
+  constructor(store: ReviewStore, authorize: Authorize, publicationFence: PublicationFence) {
     this.#store = store
     this.#authorize = authorize
+    this.#publicationFence = publicationFence
   }
 
   async #prefix(principal: Principal, issueId: string, action: Action) {
@@ -263,21 +266,26 @@ export class ReviewPersistence {
     if (run.value.activeAttemptId !== attemptId || attempt.version !== expectedVersion || attempt.value.status !== 'dispatched') {
       throw new PersistenceError('stale')
     }
-    const value = buildPassport(run.value.frozen, {
-      jobId: attempt.value.jobId!, attemptId, generation:accepted.generation, scopeDigest:run.value.frozen.scopeDigest,
-    }, accepted.payload)
-    if (value.acceptedResultDigest !== accepted.digest) throw new PersistenceError('integrity')
-    const committed = await this.#store.commit([
-      {key:run.key, expected: run.version}, {key, expected:0, value},
-      {key:attempt.key, expected:attempt.version, value:{
-        ...attempt.value, status:value.payload.outcome === 'timed_out' ? 'timed_out' : 'completed',
-        passportDigest:value.passportDigest,
-      }},
-    ])
-    if (committed) return value
-    const winner = await this.#store.get<Report>(key)
-    if (winner) return this.#sameReport(prefix, winner.value, accepted.digest)
-    throw new PersistenceError('stale')
+    return this.#publicationFence({
+      installationId:principal.installationId, jobId:attempt.value.jobId!,
+      generation:accepted.generation, resultDigest:accepted.digest,
+    }, async () => {
+      const value = buildPassport(run.value.frozen, {
+        jobId: attempt.value.jobId!, attemptId, generation:accepted.generation, scopeDigest:run.value.frozen.scopeDigest,
+      }, accepted.payload)
+      if (value.acceptedResultDigest !== accepted.digest) throw new PersistenceError('integrity')
+      const committed = await this.#store.commit([
+        {key:run.key, expected:run.version}, {key, expected:0, value},
+        {key:attempt.key, expected:attempt.version, value:{
+          ...attempt.value, status:value.payload.outcome === 'timed_out' ? 'timed_out' : 'completed',
+          passportDigest:value.passportDigest,
+        }},
+      ])
+      if (committed) return value
+      const winner = await this.#store.get<Report>(key)
+      if (winner) return this.#sameReport(prefix, winner.value, accepted.digest)
+      throw new PersistenceError('stale')
+    })
   }
 
   async #sameReport(prefix: string, report: Report, suppliedDigest: string) {

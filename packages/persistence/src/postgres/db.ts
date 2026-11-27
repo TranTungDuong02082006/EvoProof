@@ -4,6 +4,9 @@ import { id } from '../scope.ts'
 export async function transact<T>(pool: Pool, execute: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect()
   let discard = false
+  // PostgreSQL can disconnect while a transaction is awaiting the review store.
+  const onClientError = () => { discard = true }
+  client.on('error', onClientError)
   try {
     await client.query('BEGIN')
     const result = await execute(client)
@@ -17,6 +20,7 @@ export async function transact<T>(pool: Pool, execute: (client: PoolClient) => P
     }
     throw error
   } finally {
+    client.off('error', onClientError)
     client.release(discard)
   }
 }

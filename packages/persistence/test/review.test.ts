@@ -16,7 +16,7 @@ async function setup() {
   directories.push(dir)
   const path = join(dir, 'review.json')
   let allowed = true
-  const reopen = async () => new ReviewPersistence(await openLocalReviewStore(path), async () => allowed)
+  const reopen = async () => new ReviewPersistence(await openLocalReviewStore(path), async () => allowed, async (_identity, commit) => commit())
   const review = await reopen()
   const principal = { installationId: scope.installationId, actorId: 'synthetic-user' }
   const issue = scope.issueId

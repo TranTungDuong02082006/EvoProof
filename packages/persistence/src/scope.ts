@@ -15,12 +15,15 @@ export const scopeSchema = z.strictObject({
 })
 export type FrozenScope = ReturnType<typeof freezeScope>
 
-export function canonicalJson(value: unknown) {
+export function canonicalJson(value: unknown, format: 'json' | 'jsonb' = 'json') {
   assertSafeJsonKeys(value)
   const parsed = z.json().parse(value)
   const serialized = canonicalize(parsed)
   // JSON.stringify escapes lone surrogates. JCS rejects them.
   JSON.parse(serialized, (key, item) => {
+    if (format === 'jsonb' && (key.includes('\0') || (typeof item === 'string' && item.includes('\0')))) {
+      throw new PersistenceError('integrity')
+    }
     if (key.isWellFormed() && (typeof item !== 'string' || item.isWellFormed())) return item
     throw new TypeError('invalid Unicode in canonical input')
   })

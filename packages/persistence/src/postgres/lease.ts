@@ -50,7 +50,7 @@ export function claim(pool: Pool, owner: string, durationMs: number) {
 
 export async function lockJob(client: PoolClient, lease: Lease) {
   return (await client.query<Job>(`
-    SELECT * FROM evoproof.remote_jobs WHERE installation_id=$1 AND job_id=$2 FOR UPDATE
+    SELECT * FROM evoproof.remote_jobs WHERE installation_id=$1 AND job_id=$2 FOR NO KEY UPDATE
   `, [lease.installationId, lease.jobId])).rows[0]
 }
 
