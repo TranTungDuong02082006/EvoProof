@@ -1,0 +1,22 @@
+[
+  {
+    "sequence": 1,
+    "installationId": "install-1",
+    "serializedPassport": "{\"version\":1,\"issueId\":\"10001\",\"attemptId\":\"historical-1\",\"outcome\":\"not_verified\"}",
+    "passportDigest": "sha256:b362ea41b74da8466450af6498969730ed9bd7e30d76243d764eadc10c22f155",
+    "decision": {
+      "reportDigest": "sha256:b362ea41b74da8466450af6498969730ed9bd7e30d76243d764eadc10c22f155",
+      "action": "request_changes"
+    }
+  },
+  {
+    "sequence": 2,
+    "installationId": "install-2",
+    "serializedPassport": "{\"version\":1,\"issueId\":\"10002\",\"attemptId\":\"historical-2\",\"outcome\":\"not_verified\"}",
+    "passportDigest": "sha256:35981eb60a10bcdd935ebb2092af643e1c28ea36b0197b467f771768208efe43",
+    "decision": {
+      "reportDigest": "sha256:35981eb60a10bcdd935ebb2092af643e1c28ea36b0197b467f771768208efe43",
+      "action": "request_changes"
+    }
+  }
+]

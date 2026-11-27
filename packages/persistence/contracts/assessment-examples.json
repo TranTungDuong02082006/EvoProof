@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "caller": "synthetic-user",
+  "issueId": "10001",
+  "cases": [
+    {"operation":"submit","command":"S","expectedAttempt":"original"},
+    {"operation":"rerun","command":"T","expectedAttempt":"successor"},
+    {"operation":"submit","command":"S","expectedAttempt":"original"},
+    {"operation":"readAttempt","attempt":"original","expectedAttempt":"original"},
+    {"operation":"submit","command":"S","request":"different candidate","error":"conflict"},
+    {"operation":"submit","command":"S","permission":"revoked","error":"denied"}
+  ]
+}
