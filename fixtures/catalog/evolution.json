@@ -26,5 +26,23 @@
       "composition.ts",
       "infrastructure.ts"
     ]
+  },
+  "probeInputs": {
+    "baseline-behavior": {
+      "key": "first",
+      "amount": 25
+    },
+    "backlog-acceptance": {
+      "default": {
+        "key": "default",
+        "amount": 2
+      },
+      "secondary": {
+        "key": "secondary",
+        "amount": 3,
+        "region": "secondary"
+      }
+    },
+    "boundary": {}
   }
 }

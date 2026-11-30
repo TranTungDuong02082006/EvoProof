@@ -33,8 +33,8 @@ if (probe === 'timeout') {
   console.log(JSON.stringify({paymentCount:payments.length,samePaymentId:first === second}))
 } else if (probe === 'backlog') {
   const {charge} = await load('composition.ts')
-  const defaultPayment = charge({key:'default',amount:2})
-  const secondPayment = charge({key:'secondary',amount:3,region:'secondary'})
+  const defaultPayment = charge(input.default)
+  const secondPayment = charge(input.secondary)
   console.log(JSON.stringify({status: defaultPayment === 'default-2' && secondPayment === 'secondary-3' ? 'passed' : 'failed'}))
 } else {
   throw new Error('unknown probe')

@@ -11,7 +11,7 @@ export const resultIdentitySchema = z.strictObject({
 export type ResultIdentity = z.infer<typeof resultIdentitySchema>
 const checks = z.strictObject({
   id, ruleRef: id, checkerVersion: id, subject: z.enum(['base', 'candidate', 'mutant']),
-  expected: z.json(), observed: z.json(), outcome: z.enum(['passed', 'failed', 'not_verified', 'timed_out']),
+  expected: z.json(), observed: z.json(), probeInputs: z.record(z.string(), z.json()).optional(), outcome: z.enum(['passed', 'failed', 'not_verified', 'timed_out']),
   durationMs: z.int().nonnegative(), location: z.string().max(2048).optional(),
 })
 const resultSchema = resultIdentitySchema.extend({

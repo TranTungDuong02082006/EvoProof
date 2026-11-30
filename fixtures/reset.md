@@ -6,7 +6,7 @@ Use the `database` checkout with DB-2, Git, and Node.js 22.23.2 or the project�
 2. Run `npm run fixture:verify -- control` twice. Each run reconstructs and checks out the pinned Git commit in a fresh temporary directory and uses a clean payment ledger. Both runs should report one payment and the same payment ID on retry.
 3. Use `npm run fixture:verify -- <scenario>` for the other cases. Check the reported revision and observed fields against the printed scope and the independent [demo expectations](oracles/demo-v1.json).
 4. For the alternate case, run `npm run fixture:verify -- alternate`. Confirm the report records key `judge-retry`, amount `49`, two provider ledger entries, and a failing candidate suite. Compare it with the main defect case, which uses key `first`, amount `25`, and a green candidate suite.
-5. Run `npm run fixture:verify -- direct-trial` and `npm run fixture:verify -- adapter-trial`. Both use the same regression and second-provider acceptance checks. Their changed modules and domain-boundary outcomes differ. Save real Passport references through the hosted flow when Dương’s adapter is connected.
+5. Run `npm run fixture:verify -- direct-trial` and `npm run fixture:verify -- adapter-trial`. Both use the same regression and second-provider acceptance checks. Compare the structured `probeInputs` printed for each side. Their changed modules and domain-boundary outcomes differ. Save real Passport references through the hosted flow when Dương’s adapter is connected.
 
 | Scenario | Expected local observation |
 | --- | --- |

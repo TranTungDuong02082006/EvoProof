@@ -6,7 +6,7 @@ import type { FrozenScope } from '../scope.ts'
 import type { Change, ReviewStore, Stored } from './store.ts'
 import type { PublicationFence } from './publication.ts'
 import { buildEvolutionTrial } from './trials.ts'
-import type { EvolutionTrialRecord } from './trials.ts'
+import type { EvolutionTrialRecord, ResolveEvolutionTrial } from './trials.ts'
 
 export type Principal = { installationId: string; actorId: string }
 type Action = 'read' | 'approve' | 'submit' | 'dispatch' | 'publish' | 'decide' | 'select'
@@ -40,11 +40,14 @@ export class ReviewPersistence {
   readonly #store: ReviewStore
   readonly #authorize: Authorize
   readonly #publicationFence: PublicationFence
+  readonly #resolveEvolutionTrial?: ResolveEvolutionTrial
 
-  constructor(store: ReviewStore, authorize: Authorize, publicationFence: PublicationFence) {
+  constructor(store: ReviewStore, authorize: Authorize, publicationFence: PublicationFence,
+    resolveEvolutionTrial?: ResolveEvolutionTrial) {
     this.#store = store
     this.#authorize = authorize
     this.#publicationFence = publicationFence
+    this.#resolveEvolutionTrial = resolveEvolutionTrial
   }
 
   async #prefix(principal: Principal, issueId: string, action: Action) {
@@ -308,7 +311,8 @@ export class ReviewPersistence {
     await this.#prefix(principal, issueId, 'read')
     const key = evolutionKey(prefix, trialId)
     const previous = await this.#store.get<EvolutionTrialRecord>(key)
-    const value = await buildEvolutionTrial(trialId, input, previous?.value, async reference => {
+    if (!this.#resolveEvolutionTrial) throw new PersistenceError('unavailable')
+    const value = await buildEvolutionTrial(trialId, input, previous?.value, this.#resolveEvolutionTrial, async reference => {
       const {value: run} = await this.#need<Run>(prefix + 'run#' + reference.runId)
       const report = await this.getReport(principal, issueId, reference.runId, reference.attemptId)
       return {frozen:run.frozen,report}
@@ -322,7 +326,11 @@ export class ReviewPersistence {
 
   async getEvolutionTrial(principal: Principal, issueId: string, trialId: string) {
     const prefix = await this.#prefix(principal, issueId, 'read')
-    return (await this.#need<EvolutionTrialRecord>(evolutionKey(prefix, trialId))).value
+    const {value} = await this.#need<EvolutionTrialRecord>(evolutionKey(prefix, trialId))
+    if (!value.definitionId || !value.definitionDigest) {
+      return {...value, status:'inconclusive', reason:'unverified_definition'} as const
+    }
+    return value
   }
 
   async decide(principal: Principal, issueId: string, expectedTargetVersion: number, reference: ReportRef,

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual, promisify } from 'node:util'
 import ts from 'typescript'
 import { z } from 'zod'
+import { loadEvolutionScenario } from './evolution.ts'
 import { catalog, files, fixtureUrl, profileSchema, readJson, resolveRevision, revisionName, sourceFiles, withRevision } from './catalog.ts'
 
 const exec = promisify(execFile)
@@ -71,10 +72,8 @@ export async function runScenario(name: string) {
   const profile = profileSchema.parse(await readJson(fixtureUrl('runner/profile.json')))
   const revision = manifest.revisions[scenario.revision]
   const registeredName = resolveRevision(manifest,revision.commit)
-  const changedModules = scenario.probe === 'evolution' ? await trialModules(loaded, registeredName) : null
-  if (changedModules && !isDeepStrictEqual(changedModules,scenario.changedModules)) {
-    throw new Error('trial module scope differs from the catalog')
-  }
+  const trial = id === 'direct-trial' || id === 'adapter-trial' ? {name:id, definition:await loadEvolutionScenario()} : null
+  const changedModules = trial?.definition[trial.name].changedModules ?? null
   const input = scenario.input ?? null
   const runChecks = async (directory: string) => {
     const candidateSuite = outcomes.parse(await probe(directory,'suite',null,profile.probeTimeoutMs)).status
@@ -95,8 +94,9 @@ export async function runScenario(name: string) {
       }
     }
     const actual = await runChecks(directory)
-    if (scenario.probe === 'evolution') {
-      const backlog = outcomes.parse(await probe(directory,'backlog',null,profile.probeTimeoutMs)).status
+    if (trial) {
+      const backlog = outcomes.parse(await probe(directory,'backlog',trial.definition.probeInputs['backlog-acceptance'],
+        profile.probeTimeoutMs)).status
       return {...actual,backlog,boundary:await readBoundary()}
     }
     if (!scenario.mutant) return actual
@@ -115,20 +115,10 @@ export async function runScenario(name: string) {
   return {
     scenario:id, revision:revision.commit, backendDigest:revision.backendDigest, changedModules,
     checkPackDigest:manifest.checkPackDigest, profileDigest:manifest.profileDigest, runtime:process.version, input, observations,
+    probeInputs:trial?.definition.probeInputs ?? null,
     predecessor:scenario.predecessor ? manifest.revisions[scenario.predecessor].commit : null,
     mutantRevision:scenario.mutant ? manifest.revisions[scenario.mutant].commit : null,
   }
-}
-
-async function trialModules(manifest: unknown, name: z.infer<typeof revisionName>) {
-  const evolution = z.object({
-    baseline:revisionName, criterion:z.literal('billing-second-provider'),patchSource:z.literal('pre-authored'),
-  }).parse(manifest)
-  const [base, side, other] = await Promise.all([
-    sourceFiles(evolution.baseline),sourceFiles(name),sourceFiles(name === 'direct-trial' ? 'adapter-trial' : 'direct-trial'),
-  ])
-  if (side['billing.test.ts'] !== other['billing.test.ts']) throw new Error('trial candidate suites differ')
-  return files.filter(file => !file.endsWith('.test.ts') && base[file] !== side[file]).sort()
 }
 
 async function verifyMutation(candidate: z.infer<typeof revisionName>, mutant: z.infer<typeof revisionName>) {

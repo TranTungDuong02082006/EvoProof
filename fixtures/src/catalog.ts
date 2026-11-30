@@ -52,7 +52,7 @@ export async function trustedDigests() {
     return sha256(JSON.stringify(contents))
   }
   const [checkPackDigest,profileDigest,lockfileDigest,seedDigest,oracleDigest,contractDigest,scenarioDigest] = await Promise.all([
-    digestOf('src/probe.mjs','src/run.ts','src/catalog.ts'),digestOf('runner/profile.json'),digestOf('runner/package-lock.json'),
+    digestOf('src/probe.mjs','src/run.ts','src/catalog.ts','src/evolution.ts'),digestOf('runner/profile.json'),digestOf('runner/package-lock.json'),
     digestOf('seed/billing.md'),digestOf('oracles/demo-v1.json'),digestOf('seed/contract.json'),
     digestOf('catalog/control.json','catalog/idempotency.json','catalog/weak-tests.json','catalog/imports.json',
       'catalog/timeout.json','catalog/alternate.json','catalog/evolution.json'),
