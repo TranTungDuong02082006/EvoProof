@@ -23,12 +23,17 @@ DEVIATIONS = {"collection_failure", "protocol_deviation", "access_failure", "wit
 TRIAL_STATES = {"pending", "executed", "incomparable", "inconclusive"}
 TIMINGS = ("duration_seconds", "registration_wait_seconds", "verifier_wait_seconds", "cost")
 COUNTS = ("tokens", "tool_calls")
-FROZEN_FILES = ("study.json", "tasks.jsonl", "assignments.jsonl", "reviewer_assignments.jsonl", "reference_labels.jsonl")
-MODES = {"synthetic", "dev", "full", "compact"}
+FROZEN_FILES = (
+    "study.json", "tasks.jsonl", "assignments.jsonl", "reviewer_assignments.jsonl",
+    "reference_labels.jsonl", "enrollments.jsonl",
+)
+FREEZE_VERSION = 2
+HELD_OUT_MODES = {"full", "compact"}
+MODES = {"synthetic", "dev"} | HELD_OUT_MODES
 TABLES = {
     "tasks": ("task_id",), "assignments": ("assignment_id",), "sessions": ("assignment_id",),
     "submissions": ("submission_id",), "oracle_results": ("submission_id", "check_id"),
-    "participants": ("participant_id",), "reviewer_assignments": ("reviewer_assignment_id",),
+    "participants": ("participant_id",), "enrollments": ("participant_id",), "reviewer_assignments": ("reviewer_assignment_id",),
     "reviewer_responses": ("reviewer_assignment_id",), "reference_labels": ("task_id",),
     "deviations": ("deviation_id",), "trials": ("trial_id",),
 }
@@ -88,9 +93,13 @@ def read_study_files(directory):
         return contents.decode("utf-8")
 
     data = {"metadata": decode_json(read("study.json"))}
+    mode = data["metadata"].get("mode") if isinstance(data["metadata"], dict) else None
     for table in TABLES:
         name = f"{table}.jsonl"
         rows = []
+        if table == "enrollments" and not member(mode, HELD_OUT_MODES) and not (directory / name).exists():
+            data[table] = rows
+            continue
         for line, raw in enumerate(read(name).split("\n"), 1):
             if raw.strip():
                 try:
@@ -105,16 +114,18 @@ def load_study(directory):
     data, checksums = read_study_files(directory)
     meta = data["metadata"]
     path = Path(directory) / "freeze.json"
-    if path.exists() or (isinstance(meta, dict) and member(meta.get("mode"), {"full", "compact"})):
+    if path.exists() or (isinstance(meta, dict) and member(meta.get("mode"), HELD_OUT_MODES)):
         if not path.is_file():
             raise ValueError("freeze.json is required for a held-out study")
         record = decode_json(path.read_text(encoding="utf-8"))
-        if not isinstance(record, dict) or record.get("version") != 1 or not isinstance(record.get("sha256"), dict):
+        if not isinstance(record, dict) or not isinstance(record.get("sha256"), dict):
             raise ValueError("invalid freeze manifest")
+        if type(record.get("version")) is not int or record["version"] != FREEZE_VERSION:
+            raise ValueError("freeze manifest does not bind enrollment attestations")
         if set(record["sha256"]) != set(FROZEN_FILES):
             raise ValueError("freeze manifest has an unexpected file inventory")
-        for name, sha in checksums.items():
-            if record["sha256"][name] != sha:
+        for name in FROZEN_FILES:
+            if name not in checksums or record["sha256"][name] != checksums[name]:
                 raise ValueError(f"{name}: differs from frozen checksum")
     return data
 
@@ -122,8 +133,10 @@ def load_study(directory):
 class Validator:
     def __init__(self, study):
         self.issues = []
-        self.index = {table: self.rows(table, study.get(table)) for table in TABLES}
         self.metadata = study.get("metadata")
+        mode = self.metadata.get("mode") if isinstance(self.metadata, dict) else None
+        legacy_optional = {"enrollments": []} if not member(mode, HELD_OUT_MODES) else {}
+        self.index = {table: self.rows(table, study.get(table, legacy_optional.get(table))) for table in TABLES}
 
     def need(self, condition, location, message):
         if not condition:
@@ -154,7 +167,7 @@ class Validator:
         return row
 
     def tasks(self):
-        families = {}
+        families, cases = {}, {}
         for key, row in self.index["tasks"].items():
             loc = f"tasks[{key}]"
             for field in ("family", "repo", "contract_ref", "oracle_ref", "match_group"):
@@ -166,7 +179,12 @@ class Validator:
             if identifier(family):
                 split = row.get("split")
                 self.need(families.setdefault(family, split) == split, loc, "task family crosses splits")
-            self.need(full_sha(row.get("base_sha")), loc, "invalid base_sha")
+            valid_sha = self.need(full_sha(row.get("base_sha")), loc, "invalid base_sha")
+            identity_fields = ("repo", "contract_ref", "oracle_ref")
+            if valid_sha and all(identifier(row.get(field)) for field in identity_fields):
+                case = (row["base_sha"], *(row[field].strip() for field in identity_fields))
+                original_key, original_split = cases.setdefault(case, (key, row.get("split")))
+                self.need(original_split == row.get("split"), loc, f"case identity crosses splits with tasks[{original_key}]")
             oracle = row.get("oracle_checks")
             valid = isinstance(oracle, dict) and all(identifier(check) and member(group, CATEGORIES | {"diagnostic"})
                                                      for check, group in oracle.items())
@@ -271,7 +289,16 @@ class Validator:
             self.need(member(row.get("missing_reason"), MISSING_REASONS), loc, "missing or invalid missing_reason")
 
     def reviews(self):
-        for key, row in self.index["participants"].items():
+        participants = self.index["participants"]
+        enrollments = self.index["enrollments"]
+        for key, row in enrollments.items():
+            loc = f"enrollments[{key}]"
+            self.fk("participants", key, loc)
+            self.need(identifier(row.get("consent_ref")), loc, "missing private enrollment consent_ref")
+        if member(self.metadata.get("mode"), HELD_OUT_MODES):
+            for key in sorted(participants.keys() - enrollments.keys()):
+                self.need(False, f"participants[{key}]", "missing frozen enrollment attestation")
+        for key, row in participants.items():
             self.need(member(row.get("consent"), {"active", "withdrawn"}), f"participants[{key}]", "invalid consent")
         for key, row in self.index["reference_labels"].items():
             loc = f"reference_labels[{key}]"

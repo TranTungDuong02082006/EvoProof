@@ -46,7 +46,7 @@ dk0z follows the participant’s assigned presentation order and records one res
 
 | Field group | Capture |
 | --- | --- |
-| Assignment | Reviewer assignment ID and private consent reference |
+| Assignment | Reviewer assignment ID, frozen enrollment reference, and current consent status in the private roster |
 | Outcome | Completed, missing, or withdrawn, with the coded reason where applicable |
 | Decision | Approve, request changes, or need more evidence |
 | Evidence | Decisive artifact and its revision or attempt reference |

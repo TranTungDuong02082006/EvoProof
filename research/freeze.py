@@ -7,7 +7,7 @@ import platform
 from tempfile import NamedTemporaryFile
 
 from research.assign import generate_assignments
-from research.validate import identifier, member, nonnegative, read_study_files, validate
+from research.validate import FREEZE_VERSION, HELD_OUT_MODES, identifier, member, nonnegative, read_study_files, validate
 
 CONTROL_REFS = (
     "runner_ref", "prompt_ref", "toolchain_ref", "deviation_policy_ref",
@@ -29,7 +29,7 @@ def freeze(directory):
     rows = validate(data)
     meta = data["metadata"]
     mode = meta["mode"]
-    if not member(mode, {"full", "compact"}):
+    if not member(mode, HELD_OUT_MODES):
         raise ValueError("freeze requires a full or compact held-out design")
 
     controls, limits = meta.get("controls"), meta.get("thresholds")
@@ -42,14 +42,14 @@ def freeze(directory):
     targets = [task for task in rows["tasks"].values() if task["split"] == "held_out"]
     if any(not identifier(task.get("permission_ref")) or task["task_id"] not in rows["reference_labels"] for task in targets):
         raise ValueError("every held-out task requires permission evidence and adjudicated independent labels")
-    roster = list(rows["participants"].values())
-    if any(row["consent"] != "active" or not identifier(row.get("consent_ref")) for row in roster):
-        raise ValueError("frozen reviewers require active enrollment and a private consent reference")
+    roster = list(rows["enrollments"])
+    if any(rows["participants"][reviewer]["consent"] != "active" for reviewer in roster):
+        raise ValueError("reviewer consent must be active at enrollment freeze")
 
     design = meta.get("design")
     if not isinstance(design, dict) or design.get("mode") != mode:
         raise ValueError("freeze requires generated design metadata")
-    plan = generate_assignments(targets, [row["participant_id"] for row in roster],
+    plan = generate_assignments(targets, roster,
                                 seed=design.get("seed"), model=design.get("model"), budget=design.get("budget"),
                                 mode=mode, compact_reason=design.get("compact_reason"))
     if design != plan["design"]:
@@ -58,7 +58,7 @@ def freeze(directory):
         if rows[table] != {row[key]: row for row in plan[table]}:
             raise ValueError(f"{table}: schedule differs from regenerated freeze inputs")
 
-    record = {"version": 1, "python": platform.python_version(), "sha256": checksums}
+    record = {"version": FREEZE_VERSION, "python": platform.python_version(), "sha256": checksums}
     with NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory, delete=False) as temporary:
         pending = Path(temporary.name)
         try:

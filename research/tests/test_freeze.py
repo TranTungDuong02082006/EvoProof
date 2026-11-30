@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 from research.assign import generate_assignments
+from research.export_redacted import export_redacted
 from research.freeze import freeze
 from research.validate import TABLES, load_study
 from test_assign import task_rows
@@ -27,8 +28,8 @@ def prospective_study(directory):
     }
     tables = {name: [] for name in TABLES}
     tables.update(tasks=tasks, assignments=plan["assignments"], reviewer_assignments=plan["reviewer_assignments"],
-                  participants=[{"participant_id": id_, "consent": "active", "consent_ref": "synthetic-consent"}
-                                for id_ in roster],
+                  participants=[{"participant_id": id_, "consent": "active"} for id_ in roster],
+                  enrollments=[{"participant_id": id_, "consent_ref": "synthetic-consent"} for id_ in roster],
                   reference_labels=[
                       {"task_id": task["task_id"], "evaluator_a": "one", "evaluator_b": "two",
                        "label_a": "approve", "label_b": "approve", "adjudicated": "approve"}
@@ -49,7 +50,8 @@ class FreezeTests(TestCase):
             manifest = freeze(directory)
             self.assertEqual(load_study(directory)["metadata"]["design"]["repeats"], 2)
             self.assertEqual(set(manifest["sha256"]), {"study.json", "tasks.jsonl", "assignments.jsonl",
-                                                       "reviewer_assignments.jsonl", "reference_labels.jsonl"})
+                                                       "reviewer_assignments.jsonl", "reference_labels.jsonl",
+                                                       "enrollments.jsonl"})
             with self.assertRaises(FileExistsError):
                 freeze(directory)
             (directory / "deviations.jsonl").write_text(json.dumps({
@@ -79,3 +81,66 @@ class FreezeTests(TestCase):
             path.write_text(path.read_text().replace('"full"', '"synthetic"', 1))
             with self.assertRaisesRegex(ValueError, "study.json"):
                 load_study(directory)
+
+    def test_renamed_demo_case_cannot_enter_a_held_out_freeze(self):
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            prospective_study(directory)
+            path = directory / "tasks.jsonl"
+            original = json.loads(path.read_text().splitlines()[0])
+            alias = dict(original, task_id="demo-alias", family="renamed-family", split="demo")
+            with path.open("a", encoding="utf-8") as file:
+                file.write(json.dumps(alias) + "\n")
+            with self.assertRaisesRegex(ValueError, r"tasks\[demo-alias\].*case identity crosses splits"):
+                freeze(directory)
+            self.assertFalse((directory / "freeze.json").exists())
+
+    def test_removing_consent_references_invalidates_existing_freeze(self):
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            prospective_study(directory)
+            freeze(directory)
+            path = directory / "enrollments.jsonl"
+            rows = [json.loads(line) for line in path.read_text().splitlines()]
+            for row in rows:
+                del row["consent_ref"]
+            path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "frozen checksum"):
+                load_study(directory)
+
+    def test_post_freeze_withdrawal_keeps_the_roster_and_suppresses_the_response(self):
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            prospective_study(directory)
+            freeze(directory)
+            assignment = load_study(directory)["reviewer_assignments"][0]
+            response = {
+                "reviewer_assignment_id": assignment["reviewer_assignment_id"], "outcome": "completed",
+                "action": "approve", "confidence": 90, "duration_seconds": 3, "decisive_evidence": "ci",
+            }
+            (directory / "reviewer_responses.jsonl").write_text(json.dumps(response) + "\n")
+            before = export_redacted(load_study(directory), b"k" * 32)
+            observed = next(row for row in before["reviewer"] if row["outcome"] == "completed")
+            path = directory / "participants.jsonl"
+            participants = [json.loads(line) for line in path.read_text().splitlines()]
+            for participant in participants:
+                if participant["participant_id"] == assignment["participant_id"]:
+                    participant["consent"] = "withdrawn"
+            path.write_text("".join(json.dumps(row) + "\n" for row in participants), encoding="utf-8")
+            after = export_redacted(load_study(directory), b"k" * 32)
+            self.assertEqual(len(after["reviewer"]), len(before["reviewer"]))
+            hidden = next(row for row in after["reviewer"]
+                          if row["reviewer_assignment_id"] == observed["reviewer_assignment_id"])
+            self.assertEqual(hidden["outcome"], "withdrawn")
+            for field in ("participant", "action", "confidence", "duration_seconds", "decisive_evidence"):
+                self.assertIsNone(hidden[field])
+            self.assertNotIn("synthetic-consent", json.dumps(after))
+
+    def test_freeze_requires_an_enrollment_attestation_for_every_participant(self):
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            prospective_study(directory)
+            path = directory / "enrollments.jsonl"
+            path.write_text("\n".join(path.read_text().splitlines()[1:]) + "\n")
+            with self.assertRaisesRegex(ValueError, "missing frozen enrollment attestation"):
+                freeze(directory)
