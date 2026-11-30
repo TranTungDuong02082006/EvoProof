@@ -5,6 +5,8 @@ import { digest, freezeScope, hash, id, PersistenceError, sha, timestamp } from 
 import type { FrozenScope } from '../scope.ts'
 import type { Change, ReviewStore, Stored } from './store.ts'
 import type { PublicationFence } from './publication.ts'
+import { buildEvolutionTrial } from './trials.ts'
+import type { EvolutionTrialRecord } from './trials.ts'
 
 export type Principal = { installationId: string; actorId: string }
 type Action = 'read' | 'approve' | 'submit' | 'dispatch' | 'publish' | 'decide' | 'select'
@@ -301,6 +303,28 @@ export class ReviewPersistence {
     return (await this.#need<Report>(prefix + 'passport#' + objectId.parse(runId) + '#' + objectId.parse(attemptId))).value
   }
 
+  async recordEvolutionTrial(principal: Principal, issueId: string, trialId: string, input: unknown) {
+    const prefix = await this.#prefix(principal, issueId, 'submit')
+    await this.#prefix(principal, issueId, 'read')
+    const key = evolutionKey(prefix, trialId)
+    const previous = await this.#store.get<EvolutionTrialRecord>(key)
+    const value = await buildEvolutionTrial(trialId, input, previous?.value, async reference => {
+      const {value: run} = await this.#need<Run>(prefix + 'run#' + reference.runId)
+      const report = await this.getReport(principal, issueId, reference.runId, reference.attemptId)
+      return {frozen:run.frozen,report}
+    })
+    if (previous && digest(previous.value) === digest(value)) return previous.value
+    if (await this.#store.commit([{key, expected:previous?.version ?? 0, value}])) return value
+    const winner = await this.#store.get<EvolutionTrialRecord>(key)
+    if (winner && digest(winner.value) === digest(value)) return winner.value
+    throw new PersistenceError('conflict')
+  }
+
+  async getEvolutionTrial(principal: Principal, issueId: string, trialId: string) {
+    const prefix = await this.#prefix(principal, issueId, 'read')
+    return (await this.#need<EvolutionTrialRecord>(evolutionKey(prefix, trialId))).value
+  }
+
   async decide(principal: Principal, issueId: string, expectedTargetVersion: number, reference: ReportRef,
     predecessor: string | null, command: string, action: 'approve' | 'request_changes', rationale: string) {
     const prefix = await this.#prefix(principal, issueId, 'decide')
@@ -363,6 +387,10 @@ function pendingKey(installationId: string, issueId: string, attemptId: string) 
 function sameDecision(decision: Decision, requestDigest: string) {
   if (decision.requestDigest !== requestDigest) throw new PersistenceError('conflict')
   return decision
+}
+
+function evolutionKey(prefix: string, trialId: string) {
+  return prefix + 'trial#' + digest(id.parse(trialId))
 }
 
 function attemptKey(prefix: string, runId: string, attemptId: string) {
