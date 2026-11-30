@@ -1,0 +1,2 @@
+{"assignment_id": "private-assignment", "task_id": "private-task", "arm": "baseline", "repeat": 1, "order": 1, "model": "model-v1", "budget": {"seconds": 120, "tokens": 1000, "tool_calls": 8}, "contract_ref": "contract-1", "oracle_ref": "hidden-pack-v1"}
+{"assignment_id": "missing-agent", "task_id": "private-task", "arm": "live_mcp", "repeat": 1, "order": 2, "model": "model-v1", "budget": {"seconds": 120, "tokens": 1000, "tool_calls": 8}, "contract_ref": "contract-1", "oracle_ref": "hidden-pack-v1"}

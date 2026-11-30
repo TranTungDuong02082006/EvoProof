@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "mode": "synthetic",
+  "study_id": "private-study",
+  "protocol_version": "pilot-v1",
+  "submission_selector": "last_eligible"
+}
