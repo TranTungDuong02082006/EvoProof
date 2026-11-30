@@ -1,0 +1,11 @@
+{
+  "weak-tests": {
+    "revision": "weak",
+    "probe": "billing",
+    "input": {
+      "key": "first",
+      "amount": 25
+    },
+    "mutant": "mutant"
+  }
+}

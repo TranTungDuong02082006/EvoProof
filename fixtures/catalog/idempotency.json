@@ -1,0 +1,19 @@
+{
+  "defect": {
+    "revision": "broken",
+    "probe": "billing",
+    "input": {
+      "key": "first",
+      "amount": 25
+    }
+  },
+  "repair": {
+    "revision": "fixed",
+    "probe": "billing",
+    "input": {
+      "key": "first",
+      "amount": 25
+    },
+    "predecessor": "broken"
+  }
+}

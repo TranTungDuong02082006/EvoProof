@@ -1,0 +1,10 @@
+{
+  "alternate": {
+    "revision": "alternate",
+    "probe": "billing",
+    "input": {
+      "key": "judge-retry",
+      "amount": 49
+    }
+  }
+}

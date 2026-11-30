@@ -1,0 +1,30 @@
+{
+  "criterion": "billing-second-provider",
+  "baseline": "baseline",
+  "patchSource": "pre-authored",
+  "effort": "same pinned local suite and runner profile",
+  "direct-trial": {
+    "revision": "direct-trial",
+    "probe": "evolution",
+    "input": {
+      "key": "first",
+      "amount": 25
+    },
+    "changedModules": [
+      "billing.ts",
+      "infrastructure.ts"
+    ]
+  },
+  "adapter-trial": {
+    "revision": "adapter-trial",
+    "probe": "evolution",
+    "input": {
+      "key": "first",
+      "amount": 25
+    },
+    "changedModules": [
+      "composition.ts",
+      "infrastructure.ts"
+    ]
+  }
+}

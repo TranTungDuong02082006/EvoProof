@@ -5,7 +5,9 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "db:migrate": "node --experimental-strip-types packages/persistence/src/postgres/cli.ts"
+    "db:migrate": "node --experimental-strip-types packages/persistence/src/postgres/cli.ts",
+    "fixture:verify": "node --disable-warning=ExperimentalWarning --experimental-strip-types fixtures/src/cli.ts",
+    "fixture:pin": "node --disable-warning=ExperimentalWarning --experimental-strip-types fixtures/src/pin.ts"
   },
   "dependencies": {
     "json-canonicalize": "3.0.1",

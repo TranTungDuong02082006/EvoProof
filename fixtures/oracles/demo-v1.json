@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "family": "billing",
+  "split": "demo",
+  "expectations": {
+    "control": {
+      "candidateSuite": "passed",
+      "paymentCount": 1,
+      "samePaymentId": true
+    },
+    "defect": {
+      "candidateSuite": "passed",
+      "paymentCount": 2,
+      "samePaymentId": false
+    },
+    "repair": {
+      "candidateSuite": "passed",
+      "paymentCount": 1,
+      "samePaymentId": true
+    },
+    "weak-tests": {
+      "candidateSuite": "passed",
+      "paymentCount": 1,
+      "samePaymentId": true,
+      "mutantSuite": "passed",
+      "mutantPaymentCount": 2,
+      "finding": "test_weakness"
+    },
+    "forbidden-import": {
+      "boundary": {
+        "status": "failed",
+        "rule": "billing-domain-boundary",
+        "file": "billing.ts",
+        "line": 1,
+        "edge": [
+          "billing.ts",
+          "infrastructure.ts"
+        ]
+      }
+    },
+    "unresolved-import": {
+      "boundary": {
+        "status": "not_verified",
+        "rule": "billing-domain-boundary",
+        "file": "billing.ts",
+        "line": 1
+      }
+    },
+    "timeout": {
+      "status": "not_verified",
+      "reason": "timeout"
+    },
+    "alternate": {
+      "candidateSuite": "failed",
+      "paymentCount": 2,
+      "samePaymentId": false
+    },
+    "direct-trial": {
+      "candidateSuite": "passed",
+      "paymentCount": 1,
+      "samePaymentId": true,
+      "backlog": "passed",
+      "boundary": {
+        "status": "failed",
+        "rule": "billing-domain-boundary",
+        "file": "billing.ts",
+        "line": 1,
+        "edge": [
+          "billing.ts",
+          "infrastructure.ts"
+        ]
+      }
+    },
+    "adapter-trial": {
+      "candidateSuite": "passed",
+      "paymentCount": 1,
+      "samePaymentId": true,
+      "backlog": "passed",
+      "boundary": {
+        "status": "passed",
+        "rule": "billing-domain-boundary",
+        "file": "billing.ts"
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "runtime": "node",
+  "minimumMajor": 22,
+  "timezone": "UTC",
+  "probeTimeoutMs": 3000,
+  "controlledTimeoutMs": 400,
+  "controlledDelayMs": 8000,
+  "fixtureDependencies": []
+}

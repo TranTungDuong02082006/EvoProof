@@ -6,5 +6,9 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["packages/**/*.ts"]
+  "include": [
+    "packages/**/*.ts",
+    "fixtures/src/**/*.ts",
+    "fixtures/test/**/*.ts"
+  ]
 }
