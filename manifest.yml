@@ -59,7 +59,7 @@ modules:
 
 resources:
   - key: passport
-    path: static/backend-integration
+    path: frontend/dist
 
 remotes:
   - key: evoproof-runner

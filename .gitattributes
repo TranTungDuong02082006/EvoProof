@@ -1,0 +1,2 @@
+# Fixture revision identifiers hash file contents and must match across platforms.
+fixtures/**/*.ts text eol=lf
