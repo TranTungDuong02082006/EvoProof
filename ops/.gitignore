@@ -1,0 +1,5 @@
+# Real environment files hold app IDs and secrets; only templates are committed.
+env/*.env
+!env/*.env.example
+# Local trace captures before redaction.
+traces/

@@ -1,0 +1,30 @@
+name: ops
+
+on:
+  pull_request:
+  push:
+    branches: [main, deploy-server]
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    name: Lint ops scripts
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax check
+        run: for f in ops/scripts/*.sh; do bash -n "$f"; done
+      - name: ShellCheck
+        run: shellcheck -S warning ops/scripts/*.sh
+
+  merge-check:
+    name: Merge conflicts across role branches
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Report conflicts (informational)
+        run: ops/scripts/merge-check.sh

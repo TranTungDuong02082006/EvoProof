@@ -1,0 +1,41 @@
+# EvoProof remote (backend/server.js) on the runner host.
+# Install: ops/scripts/provision-runner-host.sh copies this to /etc/systemd/system/.
+# Design notes: docs/ops/environments.md §3 (D2, D3).
+
+[Unit]
+Description=EvoProof remote verification service
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+User=evoproof
+Group=evoproof
+WorkingDirectory=/opt/evoproof/app
+EnvironmentFile=/etc/evoproof/remote.env
+# verify.js writes probe snapshots to os.tmpdir(); the Docker daemon must see the
+# same path to bind-mount it, so it must be a real host path (no PrivateTmp).
+Environment=TMPDIR=/var/lib/evoproof/snapshots
+Environment=DOCKER_CONFIG=/var/lib/evoproof/.docker
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node backend/server.js
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+
+# Hardening that does not break the docker CLI or the bind mounts.
+NoNewPrivileges=yes
+PrivateTmp=no
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/evoproof
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target
