@@ -75,11 +75,10 @@ permissions:
     - storage:app
 
 app:
-  id: ${EVO_FORGE_APP_ID}
+  id: ari:cloud:ecosystem::app/ee035763-9705-4459-809a-e60f642b753d
   runtime:
     name: nodejs24.x
 
 environment:
   variables:
-    - EVO_FORGE_APP_ID
     - EVO_REMOTE_URL
