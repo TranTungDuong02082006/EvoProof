@@ -15,6 +15,14 @@ Fill one row per check. A check counts as passed only with a command or reproduc
 | D1 denied `get_engineering_context` | | | | | | |
 | Redacted trace committed | | | | | | |
 
+### Pre-checks (supporting, not acceptance)
+
+| Check | Commit / version | Environment | Date (ICT) | Tester | Result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| Denied account can't open space EVO in Jira | — | dev-site, Jira web, private window | 2026-12-04 | Mingpham | PASS | "You don't have permission to view this space", 404 on `/jira/software/projects/EVO`. Jira-level only; D1 over MCP is still required. |
+| Contributor access from CLI | `ai-backend` 36d979d, Forge CLI 16.0.0, Node 24.23.0 | macOS laptop | 2026-12-07 | Mingpham | PASS | `forge whoami` = admin; `forge environments list` shows development, staging, production for app …753d |
+| `forge lint -e production` | `ai-backend` 36d979d | macOS laptop, `EVO_REMOTE_URL` dummy | 2026-12-07 | Mingpham | PASS | "No issues found" |
+
 ## Redaction rules for traces
 
 Before anything is committed or posted:
@@ -30,7 +38,7 @@ Before anything is committed or posted:
 check:        D1 denied get_engineering_context
 when:         2026-12-__T__:__+07:00
 client:       Claude Code <version>, account=denied
-request:      get_engineering_context {"issue_key":"EVO-1"}
+request:      get_engineering_context {"issue_key":"EVO-2"}
 response:     {"ok":false,"error":{"code":"<code>"}}
 forge log:    <redacted lines from forge logs -e production>
 remote log:   n/a (request should not reach the remote)

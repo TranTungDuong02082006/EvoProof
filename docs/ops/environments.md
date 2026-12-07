@@ -50,25 +50,38 @@ Egress: the remote process needs outbound HTTPS to `forge.cdn.prod.atlassian-dev
 | D5 | **Job store:** disk adapter now (`EVO_JOB_DIR`), PostgreSQL 18 on the same host once the `database` adapter is integrated | Proposed. Needs Dương and Long Ha. | `contracts/backend.md` calls the disk adapter fine for a single-process host. `database` built and tested the Postgres store against PostgreSQL 18. One host keeps cost and latency low. |
 | D6 | **TLS:** Caddy with automatic HTTPS. Hostname is a team domain or `<ip>.sslip.io` if there's no domain. | Proposed | Forge Remote needs a public HTTPS `baseUrl`. Caddy handles certificates automatically and limits exposure to `/healthz` and `/v1/*`. |
 | D7 | **Release CI:** GitHub Actions | Per proposal | Starts with `.github/workflows/ops.yml`: lints shell scripts and reports merge conflicts between role branches. |
+| D8 | **`EVO_REMOTE_URL`:** choose the *final* runner hostname before the first `forge deploy`. Option A: wait for the host, deploy once. Option B: deploy now with the final hostname (or a temporary one) to test install, panel and MCP OAuth early. | **Open. Team decision.** | It is the app's only egress destination and is baked in at deploy time. Changing it later means every installed site must accept a permission upgrade. A team-owned domain lets B use the final name before the VM exists (point DNS later). Dương confirmed B covers install + `get_engineering_context`. `request_assessment` / `get_assessment` need the real runner. |
 
 ## 4. Atlassian accounts and sites
 
 | Item | Purpose | Notes |
 | --- | --- | --- |
-| **Dev site** `evoproof-dev.atlassian.net` (name is a suggestion) | Development and the first production install | A free developer site works. Create project **EVO** and seed it from `fixtures/seed/billing.md` on `database`. |
+| **Dev site** `evoproof-dev.atlassian.net` (**created**) | Development and the first production install | Jira, Confluence and Rovo on Standard; Rovo enabled for all apps. Space **EVO** exists; test issue **EVO-2**. 5 free Jira seats, all used (see §4a). |
 | **Independent site** | G1 fresh install, G6 link test, judge rehearsal | Its admin must **not** be a Forge app contributor. Use a separate Atlassian account. Never install the app here before the G1 run. |
 | Account **admin** | Site admin, enables external MCP tools | One per site |
 | Account **lead** | Approves contracts | Needs *Administer Projects* on EVO (`approveContract`) |
 | Account **reviewer** | Records decisions | Needs *Edit Issues* but **not** *Administer Projects*. This tests the issue-panel permission assumption early. |
 | Account **denied** | Negative test | Can log in to the site but has no *Browse Projects* on EVO. Its MCP and panel calls must be refused. |
-| Forge **app owner** | `forge register`, owns the app ID | Dương (owns the manifest). Mingpham is added as a contributor. |
+| Forge **app owner** | `forge register`, owns the app ID | Dương (owns the manifest). Registered 2026-12-06, app ID …753d (`ai-backend` 36d979d). Mingpham is an **Admin contributor** on the app. That is enough to deploy and install; Developer Space membership is only needed to create new apps. |
+
+### 4a. Dev site seat plan (as set up)
+
+| Seat | Test role | Status |
+| --- | --- | --- |
+| Mingpham (main account) | site/org admin + **lead** | Active |
+| dk0z | **reviewer** (Jira *User*; can edit issues, not a space admin) | Active |
+| Long Ha | member | Invited, must log in once |
+| Dương | member | Invited, must log in once |
+| Separate test account | **denied** (Jira *User*, not in EVO) | Verified: opening EVO shows "You don't have permission to view this space" |
+
+The free plan's 5 seats are used. Don't approve extra access requests.
 
 ## 5. Permissions, config and secrets matrix
 
 | Name | Kind | Used by | Where it lives | Who sets it | Secret? |
 | --- | --- | --- | --- | --- | --- |
-| `EVO_FORGE_APP_ID` | config | `manifest.yml` at deploy time; the remote, to verify the token's audience | Shell env for `forge deploy` (`ops/env/forge.env`) and `/etc/evoproof/remote.env` | App owner, after `forge register` | No, but must match in both places |
-| `EVO_REMOTE_URL` | config | `manifest.yml` `remotes.baseUrl` | Shell env for `forge deploy` | Mingpham | No |
+| `EVO_FORGE_APP_ID` | config | The remote, to verify the token's audience. (`manifest.yml` now holds the ID literally.) | `/etc/evoproof/remote.env` only | Copied from `manifest.yml` `app.id` by Mingpham | No, but must equal `manifest.yml`. Write it as …753d in docs and evidence. |
+| `EVO_REMOTE_URL` | config | `manifest.yml` `remotes.baseUrl`; required by every Forge CLI command | Shell env (`ops/env/forge.env`) | Team decision (D8), set by Mingpham | No |
 | `EVO_VERIFIER_IMAGE` | config | Remote sandbox | `/etc/evoproof/remote.env` | Mingpham, using `pin-verifier-image.sh` | No |
 | `EVO_JOB_DIR` | config | Remote disk store | `/etc/evoproof/remote.env` | Mingpham | No |
 | `PORT` | config | Remote | `/etc/evoproof/remote.env` (8080, loopback only behind Caddy) | Mingpham | No |

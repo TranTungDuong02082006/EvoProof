@@ -1,7 +1,7 @@
 # EvoProof · Branch integration notes
 
 **Purpose** — Keep merges into `main` predictable. Maintained by deploy-server. Regenerate the conflict table with `ops/scripts/merge-check.sh`.
-**Last checked** — 2026-12-01 against `origin/ai-backend` f445cbb and `origin/database` b547619. `frontend` doesn't exist yet.
+**Last checked** — 2026-12-07 against `origin/ai-backend` 36d979d, `origin/database` b547619 and `origin/frontend` 29d4510. (`origin/fix-main` equals `main`.)
 
 ## 1. Conflict map
 
@@ -12,6 +12,9 @@
 | deploy-server ↔ ai-backend | clean | |
 | deploy-server ↔ database | clean | |
 | **ai-backend ↔ database** | **3 conflicts** | `.gitignore`, `package.json`, `package-lock.json` |
+| frontend ↔ ai-backend | clean | `frontend` is built on ai-backend f445cbb |
+| frontend ↔ deploy-server | clean | |
+| frontend ↔ database | 3 conflicts | Same three files, inherited from ai-backend. They disappear once 2a–2d are applied (see §3). |
 
 The 24 shared files under `fixtures/billing/` are **byte-identical** on both branches, so they merge cleanly.
 
@@ -96,7 +99,7 @@ Take either side, delete it, and run `npm install` on Node 24 to regenerate it. 
 1. **database → main** first: it has the most files and no conflict with main.
 2. **ai-backend → main**: apply resolutions 2a–2d in this PR. Owner Dương; Long Ha reviews the `vitest.config.ts` line.
 3. **deploy-server → main**: any time, conflict-free.
-4. **frontend → main**: once it exists, run `ops/scripts/merge-check.sh` first. Likely hotspots are `manifest.yml` (resource path for the Custom UI build) and root `package.json` (a React build script). Agree on a `static/` or `ui/` folder with Dương before starting.
+4. **frontend → main**: **rehearsed 2026-12-07, merges cleanly** after steps 1–2. Result: `.gitignore` gains `frontend/dist/`, and `manifest.yml` keeps Dương's literal `app.id` (36d979d) with `resources.passport.path: frontend/dist`. From then on, `frontend/dist` must be **built before every `forge deploy`** with `npm --prefix frontend ci && npm --prefix frontend run build` (documented in `frontend/README.md`). The release script must run it.
 
 ## 4. Open decisions that affect integration (not conflicts yet)
 

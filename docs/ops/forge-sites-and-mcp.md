@@ -6,75 +6,104 @@ This is the runbook for the OPS-1 platform acceptance:
 
 It is also Stage 1, the platform spike, in `proposal-production.md` §7, and step B1 of the `ai-backend` plan. Do it **before** expanding UI or verifier scope. Record every step in [evidence/ops-1.md](evidence/ops-1.md).
 
-**Order matters:** `manifest.yml` reads `${EVO_REMOTE_URL}` at deploy time, so bring up the runner host's HTTPS endpoint (step 3) before the first `forge deploy` (step 4).
+## Progress (2026-12-07)
+
+| Step | State |
+| --- | --- |
+| 1 Dev site, space, accounts | **Done** except two teammates' first login. Independent site: after the first production deploy. |
+| 2 Register the app | **Done** by Dương (…753d, `ai-backend` 36d979d). Mingpham is Admin contributor. |
+| 3 Runner host | Waiting on the host decision (environments.md D1–D6) |
+| 4 Deploy + install on dev site | Ready (`forge lint` clean). Waiting on `EVO_REMOTE_URL` (environments.md **D8**). |
+| 5–7 | Not started |
+
+## Prerequisites (each person who deploys)
+
+| Tool | Version | Check |
+| --- | --- | --- |
+| Node.js | **24.22.1+** (22.23.4+ also works for the CLI; the app runs on `nodejs24.x`) | `node -v` |
+| Forge CLI | **13.3.0+** (Rovo MCP needs it). Install without sudo: `npm config set prefix ~/.npm-global`, add `~/.npm-global/bin` to `PATH`, `npm install -g @forge/cli@latest` | `forge --version` |
+| Login | API token from id.atlassian.com → Security → API tokens → **Create API token with scopes** → app **Forge**. `forge login` stores it in the OS keychain until it expires. | `forge whoami` |
+
+If Claude Code or another tool says `forge: command not found` while your terminal finds it, that tool was started before the `PATH` change. Start it from a new terminal tab.
 
 ## Step 1 · Sites and accounts (Mingpham)
 
-1. Create the **dev site**: a free Atlassian developer site with Jira, e.g. `evoproof-dev`.
-2. Create the **independent site** with a **separate Atlassian account** that is not, and will never be, a Forge contributor on the app. That account is its admin.
-3. On each site, create project **EVO** (Jira Software, team-managed is fine) and the accounts from [environments.md §4](environments.md#4-atlassian-accounts-and-sites):
-   - **lead**: *Administer Projects* on EVO
-   - **reviewer**: *Edit Issues* only
-   - **denied**: site access with no *Browse Projects* on EVO. Easiest: put EVO on a permission scheme that grants browse to a group the denied user isn't in.
-4. Seed issues from `fixtures/seed/billing.md` / `contract.json` on the `database` branch (Long Ha owns the content). For the smoke test, one issue such as `EVO-1` is enough.
+1. **Dev site:** `evoproof-dev.atlassian.net`, created from the Cloud Developer Bundle (go.atlassian.com/cloud-dev). Rovo: Atlassian Administration → AI and Rovo → *Rovo features are available for all apps*.
+2. **Space EVO** with test issue **EVO-2**, "Billing: repeated payment requests must not charge twice".
+3. **Accounts:** see the seat plan in [environments.md §4a](environments.md#4a-dev-site-seat-plan-as-set-up). Invited people show **Invited** in Admin → Users until they sign in to the site once, even if already added to the space.
+4. **Denied account:** invite as Jira **User**, with **no app space** selected. Verify by opening EVO in a private window: "You don't have permission to view this space".
+5. **Independent site:** create it **after** the first production deploy (it is only useful once a share link exists). Requirements:
+   - owned by a **separate Atlassian account** that is not, and never becomes, a contributor on the app;
+   - Jira **and Rovo** (Standard or higher), otherwise the MCP tools cannot be enabled;
+   - its own space and test issue. It has its own free seats.
 
-## Step 2 · Register the app (Dương, with Mingpham)
+## Step 2 · Register the app (Dương) · done
 
-```bash
-forge login
-forge register            # prints the app ID: ari:cloud:ecosystem::app/<uuid>
-```
-
-- Put the ID in `ops/env/forge.env` and in `/etc/evoproof/remote.env` on the host. **The two must be the same.** The remote rejects Forge tokens for any other app.
-- In the [developer console](https://developer.atlassian.com/console/myapps/), add Mingpham, Long Ha and dk0z as contributors.
-- `manifest.yml` declares `app.id: ${EVO_FORGE_APP_ID}`, so don't commit a hard-coded ID.
+- Dương registered the app with `forge register` and committed the literal `app.id` to `manifest.yml` (`ai-backend` 36d979d). Registration needs a **Developer Space** in the Developer Console.
+- Dương added Mingpham as **Admin contributor** (developer console → app → Contributors). `forge developer-spaces list` still reports "not a member" for a contributor-only account. That is expected and doesn't block deploy or install.
+- Copy the full ID into `/etc/evoproof/remote.env` on the runner host. Everywhere else, write **…753d**.
 
 ## Step 3 · Runner host and HTTPS (Mingpham)
 
 ```bash
 # on a fresh Ubuntu 24.04 VM, from a checkout of the deploy-server branch:
-sudo EVO_REMOTE_HOST=<domain or ip-with-dashes>.sslip.io ops/scripts/provision-runner-host.sh
+sudo EVO_REMOTE_HOST=<host from D8> ops/scripts/provision-runner-host.sh
 ops/scripts/pin-verifier-image.sh                      # paste the output into /etc/evoproof/remote.env
-sudoedit /etc/evoproof/remote.env                      # EVO_FORGE_APP_ID from step 2
+sudoedit /etc/evoproof/remote.env                      # EVO_FORGE_APP_ID = manifest.yml app.id
 ops/scripts/check-sandbox.sh "<EVO_VERIFIER_IMAGE>"    # all PASS → save output as evidence
 sudo ops/scripts/deploy-remote.sh origin/ai-backend    # until integration lands on main
 ```
 
 From your laptop: `ops/scripts/smoke-remote.sh https://<host>` should pass 5 of 5.
 
-## Step 4 · Deploy to production and install on the dev site (Dương or Mingpham)
+## Step 4 · Deploy to production and install on the dev site (Mingpham or Dương)
+
+Deploy from an `ai-backend` checkout, not from `deploy-server`:
 
 ```bash
-set -a; . ops/env/forge.env; set +a       # EVO_FORGE_APP_ID, EVO_REMOTE_URL=https://<host>
-forge lint
+git -C ~/Desktop/EvoProof worktree add --detach ../EvoProof-ai-backend origin/ai-backend   # once
+cd ~/Desktop/EvoProof-ai-backend && git fetch && git checkout --detach origin/ai-backend && npm ci
+export EVO_REMOTE_URL=https://<host from D8>   # needed by EVERY forge command
+forge lint -e production                       # -e is required: there is no default dev environment
 forge deploy -e production
-forge install -e production --site <dev-site>.atlassian.net --product jira
+forge install -e production --site evoproof-dev.atlassian.net --product jira
 ```
 
+Notes:
+- Without `EVO_REMOTE_URL` the CLI fails with "could not find environment variable 'EVO_REMOTE_URL'". For read-only commands (`forge environments list`, `forge lint`) before D8 is decided, `https://example.invalid` works. **Never deploy with it.**
+- `ai-backend` ships a placeholder panel (`static/backend-integration`). `frontend` points `resources.passport` at `frontend/dist`, which must be built first. Until the merge, smoke tests use the placeholder.
+
 Then:
-- Open `EVO-1` and confirm the EvoProof panel loads.
-- Check `forge logs -e production` and `journalctl -u evoproof-remote`.
+- Open **EVO-2** and confirm the EvoProof panel loads.
+- Check `forge logs -e production` and, once the runner exists, `journalctl -u evoproof-remote`.
 
 ## Step 5 · Share link and fresh install (independent admin)
 
-1. In the developer console, go to the app → **Distribution** and enable sharing. Copy the **installation link**. Only the production environment can be shared. ([Forge distribution](https://developer.atlassian.com/platform/forge/distribute-your-apps/#start-sharing-your-app))
+1. In the developer console, go to the app → **Distribution** and enable sharing (currently **Not sharing**). Copy the **installation link**. Only the production environment can be shared. ([Forge distribution](https://developer.atlassian.com/platform/forge/distribute-your-apps/#start-sharing-your-app))
 2. The **independent admin** opens the link and installs on the independent site, using only the written guide, with no help from the team. Note the time taken and any confusing step. This is the G1 rehearsal.
 
-## Step 6 · Enable MCP tools and connect an external client (independent admin + tester)
+## Step 6 · Enable MCP tools and connect an external client (site admin + tester)
 
-The site admin must allow the app's MCP tools for external AI clients, and each user then completes OAuth. External exposure is in **Preview**, and the console menus may change. Follow the official guide exactly and write the exact clicks you used into the evidence file: [Connect to a third-party AI client](https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/#connect-to-a-third-party-ai-client-preview).
+External MCP exposure is in **Preview**, and menus may change. Write the exact clicks you used into the evidence file. Official guide: [Connect to a third-party AI client](https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/#connect-to-a-third-party-ai-client-preview).
 
-Client: **Claude Code** (the first client named in the proposal). Record its version (`claude --version`). Add the MCP server URL that the guide gives you, then complete the OAuth consent as the **reviewer** account.
+1. **Site admin:** Atlassian Administration → **Apps** → **Sites** → *the site* → **Connected apps** → EvoProof → **Tools**. Enable the three tools for external clients.
+2. **Tester:** in Claude Code (record `claude --version`):
+   ```bash
+   claude mcp add --transport http evoproof https://mcp.atlassian.com/forge/<app-uuid>
+   ```
+   `<app-uuid>` is the part of `app.id` after `app/`. Then run `/mcp`, select `evoproof`, and complete OAuth **as the test account for that call** (reviewer for A1–A3, denied for D1).
 
 ## Step 7 · Allowed and denied calls (tester)
 
 | # | Account | Call | Expected |
 | --- | --- | --- | --- |
-| A1 | reviewer | `get_engineering_context` with `issue_key=EVO-1` | Contract/criteria payload, or a structured "not approved yet" result. **No auth error.** |
-| A2 | reviewer | `request_assessment` with an approved base/candidate pair (from `get_engineering_context`) | Run ID + attempt ID + Jira link |
-| A3 | reviewer | `get_assessment` with that run ID | Same run as the Jira panel shows |
-| D1 | denied | `get_engineering_context` with `issue_key=EVO-1` | Structured **denied** error, no issue data |
+| A1 | reviewer | `get_engineering_context` with `issue_key=EVO-2` | Contract/criteria payload, or a structured "not approved yet" result. **No auth error.** |
+| A2 | reviewer | `request_assessment` with an approved base/candidate pair (from `get_engineering_context`) | Run ID + attempt ID + Jira link. **Needs the real runner.** |
+| A3 | reviewer | `get_assessment` with that run ID | Same run as the Jira panel shows. **Needs the real runner.** |
+| D1 | denied | `get_engineering_context` with `issue_key=EVO-2` | Structured **denied** error, no issue data |
 | D2 | reviewer | `get_assessment` with a run ID from a different issue | Denied, or a wrong-scope error |
+
+A1 and D1 can run with D8 option B before the runner exists.
 
 For each call, capture:
 - the client transcript

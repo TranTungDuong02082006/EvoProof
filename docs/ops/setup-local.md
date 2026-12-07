@@ -80,10 +80,10 @@ Needs the app registered (see [forge-sites-and-mcp.md](forge-sites-and-mcp.md)) 
 
 ```bash
 forge login                                   # personal Atlassian API token, stored by the CLI
-cp ops/env/forge.env.example ops/env/forge.env  # fill EVO_FORGE_APP_ID and EVO_REMOTE_URL
+cp ops/env/forge.env.example ops/env/forge.env  # fill EVO_REMOTE_URL (app ID is already in manifest.yml)
 set -a; . ops/env/forge.env; set +a
 cd ../evoproof-ai-backend
-forge lint
+forge lint -e development
 forge deploy -e development
 forge tunnel                                  # live-reload against your development install
 ```
@@ -103,3 +103,7 @@ ops/scripts/merge-check.sh --strict   # fail if *your* branch conflicts
 | `EVO_VERIFIER_IMAGE must pin an OCI image digest` | Use `name@sha256:<64 hex>`. Any well-formed value works for a local health/auth check. |
 | Remote probes fail on macOS | Expected. `--runtime=runsc` only exists on the Linux runner host. Use `npm run verify:demo` locally. |
 | `npm ci` in `database` is slow the first time | It downloads the embedded PostgreSQL binary once |
+| Forge: `could not find environment variable 'EVO_REMOTE_URL'` | Every Forge command loads the manifest. Export `EVO_REMOTE_URL` (a dummy like `https://example.invalid` is fine for lint and read-only commands; never deploy with it). |
+| Forge: `No environment was given and you don't have a default development environment` | Pass `-e development` or `-e production`, or run `forge settings set default-environment development` |
+| `forge: command not found` in one tool but not your terminal | That tool was started before `~/.npm-global/bin` was added to `PATH`. Restart it from a new terminal tab. |
+| `forge developer-spaces list` says you're not a member | Fine if you're a contributor on the app. Check with `forge environments list` inside the `ai-backend` checkout. |
