@@ -33,5 +33,8 @@ export async function createClient(): Promise<Client> {
       issue_key, confirmed: true, ...(backlog_issue_key ? { backlog_issue_key } : {}),
     }),
     request: input => call('request', { ...input }),
+    assessment: (issue_key, run_id) => call('assessment', { issue_key, run_id }),
+    history: (issue_key, cursor) => call('history', { issue_key, ...(cursor ? { cursor } : {}) }),
+    review: (issue_key, run_id, decision, rationale) => call('review', { issue_key, run_id, decision, rationale }),
   };
 }

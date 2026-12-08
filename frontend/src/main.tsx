@@ -1,26 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError, createClient, mockMode } from './client';
-import type { Client, EngineeringContext, Receipt, RunInput } from './types';
+import type { Client, EngineeringContext, Receipt, RunInput, WorkspaceView } from './types';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import * as Collapsible from '@radix-ui/react-collapsible';
 import { ArrowUpRight, Check, ChevronDown, CircleHelp, FileCheck2, FileText, Fingerprint, GitBranch, GitCompareArrows, Layers, LoaderCircle, LockKeyhole, Play, RefreshCw, ShieldCheck, Unplug } from 'lucide-react';
 import { CopyValue, Hint, PreviewToolbar, StatusIcon } from './ui';
 import { ThemeSelector } from './theme';
+import { AssuranceWorkspace } from './workspace';
+import { errorMessage } from './assurance';
 import '@fontsource-variable/inter';
 import '@fontsource/ibm-plex-mono/latin-400.css';
 import './style.css';
 
-const errorMessages: Record<string, string> = {
-  denied: 'Your Jira permissions do not allow this action. Ask your project administrator for access.',
-  stale_contract: 'The issue or contract changed. Refresh the contract and confirm the current sources before running again.',
-  unsupported_revision: 'This revision is no longer supported. Refresh and select a revision from the current catalog.',
-  missing_source: 'Add a description to the Jira issue and its linked backlog issue, then confirm again.',
-  missing_issue: 'Open EvoProof from a Jira work item to load its engineering contract.',
-  not_found: 'This work item could not be found. Check that it exists and that you have access.',
-  request_conflict: 'This request conflicts with an earlier submission. Refresh before submitting again.',
-  unavailable: 'EvoProof is unavailable. Retry your action in a moment.',
+const pages: Record<WorkspaceView, { label: string; title: string; description: string }> = {
+  contract: { label: 'Contract', title: 'Engineering Contract', description: 'Agree on the requirements. Choose the revision. Start with a clear scope.' },
+  passport: { label: 'Passport', title: 'Evidence for your decision', description: 'Trace every finding to the exact revision and requirement it was checked against.' },
+  history: { label: 'History', title: 'A record of every revision', description: 'Revisit the evidence, compare outcomes, and follow the change from finding to fix.' },
+  evolution: { label: 'Evolution', title: 'Put the next change to the test', description: 'One backlog requirement. Two implementations. Evidence to help you choose.' },
 };
+
+function initialView(): WorkspaceView {
+  const value = new URLSearchParams(location.search).get('view');
+  return value && Object.hasOwn(pages, value) ? value as WorkspaceView : 'contract';
+}
 
 function App() {
   const client = useRef<Client | null>(null);
@@ -35,10 +38,24 @@ function App() {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const receiptHeading = useRef<HTMLHeadingElement>(null);
   const contractHeading = useRef<HTMLHeadingElement>(null);
+  const pageHeading = useRef<HTMLHeadingElement>(null);
+  const [view, setView] = useState<WorkspaceView>(initialView);
+  const [runId, setRunId] = useState<string | null>(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('run')) return params.get('run');
+    if (!mockMode || params.get('view') !== 'passport') return null;
+    const scenario = params.get('scenario') ?? '';
+    if (['empty-history', 'unapproved', 'approval-denied', 'empty'].includes(scenario)) return null;
+    return `00000000-0000-4000-8000-${['timeout', 'failed', 'running'].includes(scenario) ? '000000000005' : '000000000004'}`;
+  });
+
+  function openRun(id: string, type: 'assessment' | 'stress' = 'assessment') {
+    setRunId(id); setView(type === 'stress' ? 'evolution' : 'passport');
+  }
 
   function showError(value: unknown) {
     const code = value instanceof ApiError ? value.code : 'unavailable';
-    setError(errorMessages[code] ?? 'The action could not be completed. Refresh and try again.');
+    setError(errorMessage(value));
     if (code === 'stale_contract') {
       setContext(previous => previous ? { ...previous, stale: true } : null);
       setConfirmed(false);
@@ -66,6 +83,7 @@ function App() {
 
   useEffect(() => { void load(); }, []);
   useEffect(() => { if (receipt) receiptHeading.current?.focus(); }, [receipt]);
+  useEffect(() => { pageHeading.current?.focus({ preventScroll: true }); }, [view, runId]);
 
   async function approve() {
     if (!client.current || !context || !confirmed || busy) return;
@@ -92,7 +110,7 @@ function App() {
       request.current![key as keyof RunInput] !== value)) {
       request.current = { ...input, request_id: crypto.randomUUID() };
     }
-    try { setReceipt(await client.current.request(request.current)); }
+    try { const next = await client.current.request(request.current); setReceipt(next); openRun(next.run_id); }
     catch (value) { showError(value); }
     finally { setBusy(null); }
   }
@@ -103,20 +121,23 @@ function App() {
     {mockMode && <PreviewToolbar />}
     <header className="app-header">
       <a className="brand" href="#top" aria-label="EvoProof home"><span className="brand-mark"><ShieldCheck size={24} strokeWidth={1.8} /></span>EvoProof</a>
-      <nav aria-label="Panel sections"><a href="#contract">Contract</a><a href="#revisions">Revisions</a></nav>
+      <nav aria-label="Workspace navigation">{(Object.keys(pages) as WorkspaceView[]).map(page =>
+        <button key={page} className={`nav-button ${page === view ? 'active' : ''}`} aria-current={page === view ? 'page' : undefined} onClick={() => setView(page)}>{pages[page].label}</button>)}</nav>
       <span className="jira-context"><span className="jira-mark" aria-hidden="true" />Jira workspace</span>
       <ThemeSelector />
     </header>
     <div id="top" className="intro"><div><p className="eyebrow"><span />Engineering assurance</p>
-      <h1>Engineering Contract<span className="title-dot">.</span></h1>
-      <p className="intro-copy">Clear requirements. Traceable revisions.<br />A stronger foundation for every review.</p></div>
+      <h1 ref={pageHeading} tabIndex={-1}>{pages[view].title}<span className="title-dot">.</span></h1>
+      <p className="intro-copy">{pages[view].description}</p></div>
       <button type="button" className="secondary refresh" onClick={() => void load()} disabled={loading || Boolean(busy)}>
         <RefreshCw size={16} className={loading ? 'spin' : ''} />Refresh context</button>
     </div>
     {error && <div role="alert" className="notice error">{error}</div>}
     {loading ? <div role="status" className="card loading-state"><LoaderCircle className="spin" size={25} /><p>Loading the Jira issue and contract…</p><div className="skeleton" /><div className="skeleton short" /></div> : !context ?
       <section className="card empty-state"><Unplug size={30} /><h2>Connect to your work item</h2><p>Open a Jira issue on the site where EvoProof is installed, then select its EvoProof panel.</p><p>Jira provides the issue context and your access to the backend.</p><button className="secondary" onClick={() => void load()}>Try again</button></section> : <>
+      <div className="journey" aria-label="Review workflow"><span className={view === 'contract' ? 'current' : ''}><span>01</span>Agree on scope</span><ArrowUpRight size={14} aria-hidden="true" /><span className={view === 'passport' || view === 'history' ? 'current' : ''}><span>02</span>Inspect evidence</span><ArrowUpRight size={14} aria-hidden="true" /><span className={view === 'evolution' ? 'current' : ''}><span>03</span>Decide & evolve</span></div>
       <div className="workspace-grid"><div className="workflow">
+      {view === 'contract' && <>
       <section id="contract" className="card contract-card" aria-labelledby="contract-heading">
         <div className="section-head"><div className="section-title"><span className="section-icon"><FileCheck2 size={21} /></span><div><p className="eyebrow">The agreement</p><h2 id="contract-heading" ref={contractHeading} tabIndex={-1}>Acceptance criteria & rules</h2></div></div>
           <span className={`badge ${ready ? 'green' : 'amber'}`}><StatusIcon ready={ready} />{context.stale ? 'Stale contract' : contract ? 'Approved' : 'Confirmation required'}</span></div>
@@ -174,14 +195,22 @@ function App() {
           <dt>Contract version</dt><dd className="hash">{request.current?.contract_version}</dd>
           <dt>Base revision</dt><dd className="hash">{request.current?.base_sha}</dd>
           <dt>Candidate revision</dt><dd className="hash">{request.current?.candidate_sha}</dd></dl>
+          <div className="empty-actions"><button onClick={() => openRun(receipt.run_id)}>Open Passport<ArrowUpRight size={15} /></button>
+            <button className="secondary" onClick={() => { setReceipt(null); request.current = null; setCandidate(''); }}>Choose another candidate</button></div>
       </section>}
+      </>}
+      {client.current && <AssuranceWorkspace client={client.current} context={context} view={view} runId={runId}
+        onOpen={openRun} onView={setView} onContract={next => { setContext(previous => previous ? { ...previous, contract: next, stale: false } : null); setReceipt(null); request.current = null; }}
+        onStale={() => { setContext(previous => previous ? { ...previous, stale: true } : null); setConfirmed(false); }} />}
       </div><aside className="scope-panel" aria-label="Verification scope">
         <div className="scope-heading"><ShieldCheck size={21} /><h2>Verification scope</h2></div>
-        <p className="scope-description">The source of truth for this run.</p>
+        <p className="scope-description">Current issue and supported verification profile. Each report retains its exact run scope.</p>
         <dl><dt>Source work item</dt><dd><a href={context.issue_url} target="_blank" rel="noreferrer"><FileText size={16} />{context.issue_key}<ArrowUpRight size={14} /></a></dd>
           <dt>Fixture</dt><dd className="scope-value">{context.catalog.fixture_id}</dd>
           <dt>Check pack</dt><dd className="scope-value">{context.catalog.check_pack_version}</dd>
           <dt>Supported revisions</dt><dd>{context.catalog.revisions.length} available</dd></dl>
+        <div className="scope-contract"><p className="eyebrow">Current contract</p><span className={`badge ${ready ? 'green' : 'amber'}`}>{context.stale ? 'Confirmation needed' : contract ? 'Approved' : 'Not confirmed'}</span>
+          {contract && <code className="hash">{contract.version.slice(0, 16)}</code>}</div>
         <div className="scope-footer"><Fingerprint size={22} /><p>Every request carries the exact revision hashes and contract version.</p></div>
       </aside></div>
     </>}

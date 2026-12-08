@@ -1,8 +1,8 @@
-# EvoProof frontend design draft
+# EvoProof frontend design
 
 EvoProof gives a Jira reviewer the requirements, executed evidence and revision identity needed to decide whether a change is ready to merge. The interface should help the reviewer identify the evaluated code, understand each finding and record a decision that applies to that run.
 
-dk0z owns the frontend. Dương owns the Forge resolver contract and backend integration. Long Ha reviews evidence presentation and persistence behavior. Mingpham supplies the shared deployment environment. This draft captures the current FE-1 implementation and the proposed FE-2 and FE-3 screens. The [team task contract](../mvp-task-contracts.md) defines acceptance.
+dk0z owns the frontend. Dương owns the Forge resolver contract and backend integration. Long Ha reviews evidence presentation and persistence behavior. Mingpham supplies the shared deployment environment. This document describes the implemented Contract, Passport, History and Evolution screens. The [interface system](design-system.md) defines shared tokens, components and interaction rules. The [team task contract](../mvp-task-contracts.md) defines acceptance.
 
 ## Users and review flow
 
@@ -15,8 +15,8 @@ An Engineering Contract holds approved acceptance criteria and architecture rule
 | Task | Screen and behavior | Current coverage |
 | --- | --- | --- |
 | FE-1 | Contract, source references, approval, revision selection and run receipt | Implemented with a Forge client and explicit development samples. Shared Jira validation is pending. |
-| FE-2 | Passport findings, run polling, history, comparisons, reruns and reviewer decisions | Proposed below. |
-| FE-3 | Evolution Stress Test comparison, English walkthrough and demo video | Proposed below. |
+| FE-2 | Passport findings, run polling, history, comparisons, reruns and reviewer decisions | Implemented against the existing Forge resolvers, with development samples and browser checks. Shared Jira validation is pending. |
+| FE-3 | Evolution Stress Test comparison, English walkthrough and demo video | Trial configuration and comparison UI implemented against the stress request/report contract. Hosted walkthrough and video remain pending. |
 
 The supported profile is the owned TypeScript billing fixture. The current backend supplies fixed billing criterion statements and fingerprints the Jira source to detect changes. The frontend displays the contract returned by the backend. Source links let the administrator inspect the Jira issue before confirmation. [Backend integration contract](../contracts/backend.md)
 
@@ -28,11 +28,11 @@ An initial contract requires a confirmation checkbox before approval. A stale co
 
 The revision card offers the supported catalog entries in separate base and candidate fields. Names and abbreviated hashes support scanning, and the complete content hash appears below each field. The candidate begins unselected. Request verification becomes available when a current contract and both selections exist.
 
-The run receipt shows the returned run state, run ID, attempt ID, submitted revisions and contract version. Failed submission retries retain the request identity for the same scope. The submitted form stays locked once a receipt is received. FE-2 will supply explicit rerun and history controls.
+The run receipt retains the returned run state, run ID, attempt ID, submitted revisions and contract version. Failed submission retries retain the request identity for the same scope. A successful request opens its Passport. Returning to Contract lets the user open that Passport or unlock revision selection for another candidate. Run again on a report creates a fresh request identity.
 
 A verification scope sidebar shows the source issue, fixture, check pack and supported revision count. It moves beneath the workflow on smaller screens.
 
-## Passport screen proposal
+## Passport screen
 
 The Passport header should show the candidate, base, contract version and run state. It should expose stale scope before a reviewer acts. A completed run can contain failed or unverified checks, so completion and check outcomes need separate labels.
 
@@ -40,7 +40,7 @@ Group findings under behavior, test effectiveness and architecture. Each finding
 
 History should list exact runs and their contract and candidate references. Comparisons should preserve both runs' identities. Retry should reuse an uncertain submission, while an explicit rerun should create a fresh request identity. Reviewer actions should display the run being decided and preserve the server's permission and stale-scope checks.
 
-## Evolution comparison proposal
+## Evolution comparison
 
 Show the backlog criterion above two trial columns. Both sides should display their revision, check results, changed modules and evidence. Disclose that the current trial patches are pre-authored. Present inconclusive outcomes when execution is incomplete. The database trial model also includes pending, incomparable and unverified states that need reconciliation with the shared backend response before implementation.
 
@@ -70,7 +70,7 @@ Appearance is stored under `evoproof.appearance` in local browser storage. When 
 | No supported revisions | Explain the empty catalog and offer refresh after it is populated. |
 | Denied | Explain the required Jira access and retain useful issue context where available. |
 | Service unavailable | Keep the action retryable and preserve uncertain request identity. |
-| Timeout or incomplete check | FE-2 should show Not verified and an actionable recovery path. |
+| Timeout or incomplete check | Show Not verified, preserve the run identity and offer another run or trial configuration. |
 | Successful request | Announce the receipt and move focus to its heading. |
 
 Use native labeled inputs and buttons, keyboard-operable disclosures, visible focus rings and text alongside status colors. Respect reduced-motion preferences. Tooltips supplement visible instructions. Complete identifiers remain available to assistive technology and clipboard controls.
@@ -82,9 +82,9 @@ Use native labeled inputs and buttons, keyboard-operable disclosures, visible fo
 | `context` | Load the issue, contract, stale state and supported catalog. |
 | `approveContract` | Confirm a contract with the server's permission checks. |
 | `request` | Submit the selected revisions and retain a stable request ID across retries. |
-| `assessment` | Planned FE-2 polling and report retrieval. |
-| `history` | Planned FE-2 run navigation and pagination. |
-| `review` | Planned FE-2 reviewer decision. |
+| `assessment` | Run polling, report retrieval and independent retrieval of both compared runs. |
+| `history` | Run navigation, cursor pagination, two-run selection and direct lookup by run ID. |
+| `review` | Explicit reviewer decision and rationale bound to the selected run. |
 
 Real execution requires the installed Forge issue panel, the registered app configuration and the hosted runner. Local sample mode requires the explicit development flag `?mock=1`. The production build uses the Forge bridge. [Run and test guide](README.md)
 
@@ -94,5 +94,5 @@ Before GitHub upload, provide a working local preview for the user to inspect. B
 
 - Confirm the team's development Jira site, Forge app registration, contributor access and remote URL.
 - Connect the database branch's persistence and richer trial model to the shared backend.
-- Agree the FE-2 evidence fields and representative responses for each check outcome before building the report screens.
+- Reconcile the database branch's richer evidence/trial fields before integrating that adapter. The current UI follows `src/assurance.js` and `backend/verify.js`; it never invents missing command or output fields.
 - Validate the panel's layout and theme behavior inside Jira's actual iframe.
