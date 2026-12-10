@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { contractWithJiraLinks } from './jira-links.js';
 import { catalog } from '../contracts/catalog.js';
 
 export class DomainError extends Error {
@@ -53,7 +54,7 @@ export function createAssurance({ store, jira, enqueue, now = Date.now, runBudge
     const approved = await store.get(policyKey(issue));
     return {
       issue_key: issue.key, issue_url: issue.url,
-      contract: approved ?? null, stale: await isStale(issue, approved),
+      contract: contractWithJiraLinks(approved, issue.url), stale: await isStale(issue, approved),
       catalog,
     };
   }
@@ -88,7 +89,7 @@ export function createAssurance({ store, jira, enqueue, now = Date.now, runBudge
     await store.create(key, approved);
     const snapshot = await store.get(key);
     await store.put(policyKey(issue), snapshot);
-    return snapshot;
+    return contractWithJiraLinks(snapshot, issue.url);
   }
 
   async function request(input) {
@@ -137,7 +138,7 @@ export function createAssurance({ store, jira, enqueue, now = Date.now, runBudge
       await store.put(`run:${run_id}:dispatched`, true);
     }
     return {
-      run_id, attempt_id, issue_url: run.issue_url,
+      run_id, attempt_id, issue_url: issue.url,
       status: (await store.get(finalKey(run_id)))?.status ?? await store.get(runningKey(run_id)) ?? 'queued',
     };
   }
@@ -158,7 +159,7 @@ export function createAssurance({ store, jira, enqueue, now = Date.now, runBudge
     const terminal = persisted ?? (now() >= record.deadline_ms
       ? { status: 'timed_out', error: 'timeout' } : null);
     return {
-      run_id, issue_key: record.issue_key, issue_url: record.issue_url, attempt_id: record.attempt_id,
+      run_id, issue_key: record.issue_key, issue_url: issue.url, attempt_id: record.attempt_id,
       type: record.type, base_sha: record.base_sha, candidate_sha: record.candidate_sha,
       contract_version: record.contract_version, check_pack_version: record.check_pack_version,
       created_at: record.created_at,

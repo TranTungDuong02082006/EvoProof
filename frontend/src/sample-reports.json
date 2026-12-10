@@ -1,0 +1,520 @@
+{
+  "baseline": {
+    "fixture_id": "billing",
+    "base_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+    "candidate_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+    "contract_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "check_pack_version": "billing-v1",
+    "checks": [
+      {
+        "id": "baseline-suite",
+        "criterion": "billing-idempotency",
+        "revision_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+        "status": "passed",
+        "observed": "suite passed",
+        "duration_ms": 105
+      },
+      {
+        "id": "candidate-suite",
+        "criterion": "billing-idempotency",
+        "revision_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+        "status": "passed",
+        "observed": "suite passed",
+        "duration_ms": 79
+      },
+      {
+        "id": "idempotency",
+        "criterion": "billing-idempotency",
+        "revision_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+        "status": "passed",
+        "observed": "idempotency passed",
+        "duration_ms": 75,
+        "kind": "behavior"
+      },
+      {
+        "id": "mutation",
+        "criterion": "billing-idempotency",
+        "revision_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+        "status": "passed",
+        "observed": "Fixture tests rejected the behavior-changing mutant",
+        "witness": {
+          "status": "failed",
+          "observed": "retry changed the result\n+ actual - expected\n\n+ 'payment-1-25'\n- 'payment-2-25'\n           ^\n",
+          "duration_ms": 85
+        },
+        "mutated_suite": {
+          "status": "failed",
+          "observed": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'payment-2-25'\n- 'payment-1-25'\n           ^\n",
+          "duration_ms": 88
+        },
+        "kind": "test_effectiveness",
+        "file": "billing.ts"
+      },
+      {
+        "id": "boundary",
+        "criterion": "billing-domain-boundary",
+        "revision_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+        "status": "passed",
+        "observed": "No direct infrastructure import in the fixture domain",
+        "file": "billing.ts",
+        "kind": "architecture_boundary"
+      }
+    ]
+  },
+  "weak": {
+    "fixture_id": "billing",
+    "base_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+    "candidate_sha": "d2c02c31560ce557a59d90961f411865cdc7258fc6e13a8dad1852c1435d9b73",
+    "contract_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "check_pack_version": "billing-v1",
+    "checks": [
+      {
+        "id": "baseline-suite",
+        "criterion": "billing-idempotency",
+        "revision_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+        "status": "passed",
+        "observed": "suite passed",
+        "duration_ms": 83
+      },
+      {
+        "id": "candidate-suite",
+        "criterion": "billing-idempotency",
+        "revision_sha": "d2c02c31560ce557a59d90961f411865cdc7258fc6e13a8dad1852c1435d9b73",
+        "status": "passed",
+        "observed": "suite passed",
+        "duration_ms": 91
+      },
+      {
+        "id": "idempotency",
+        "criterion": "billing-idempotency",
+        "revision_sha": "d2c02c31560ce557a59d90961f411865cdc7258fc6e13a8dad1852c1435d9b73",
+        "status": "passed",
+        "observed": "idempotency passed",
+        "duration_ms": 87,
+        "kind": "behavior"
+      },
+      {
+        "id": "mutation",
+        "criterion": "billing-idempotency",
+        "revision_sha": "d2c02c31560ce557a59d90961f411865cdc7258fc6e13a8dad1852c1435d9b73",
+        "status": "failed",
+        "observed": "Fixture tests passed while the independent retry probe failed",
+        "witness": {
+          "status": "failed",
+          "observed": "retry changed the result\n+ actual - expected\n\n+ 'payment-1-25'\n- 'payment-2-25'\n           ^\n",
+          "duration_ms": 80
+        },
+        "mutated_suite": {
+          "status": "passed",
+          "observed": "suite passed",
+          "duration_ms": 99
+        },
+        "kind": "test_weakness",
+        "file": "billing.ts"
+      },
+      {
+        "id": "boundary",
+        "criterion": "billing-domain-boundary",
+        "revision_sha": "d2c02c31560ce557a59d90961f411865cdc7258fc6e13a8dad1852c1435d9b73",
+        "status": "failed",
+        "observed": "Domain imports infrastructure directly",
+        "file": "billing.ts",
+        "line": 1,
+        "kind": "architecture_boundary"
+      }
+    ]
+  },
+  "fixed": {
+    "fixture_id": "billing",
+    "base_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+    "candidate_sha": "f1d9d5934c977dd49d74b7f10175f06de34a113690b17e8c3e0becb7ed086514",
+    "contract_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "check_pack_version": "billing-v1",
+    "checks": [
+      {
+        "id": "baseline-suite",
+        "criterion": "billing-idempotency",
+        "revision_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+        "status": "passed",
+        "observed": "suite passed",
+        "duration_ms": 92
+      },
+      {
+        "id": "candidate-suite",
+        "criterion": "billing-idempotency",
+        "revision_sha": "f1d9d5934c977dd49d74b7f10175f06de34a113690b17e8c3e0becb7ed086514",
+        "status": "passed",
+        "observed": "suite passed",
+        "duration_ms": 94
+      },
+      {
+        "id": "idempotency",
+        "criterion": "billing-idempotency",
+        "revision_sha": "f1d9d5934c977dd49d74b7f10175f06de34a113690b17e8c3e0becb7ed086514",
+        "status": "passed",
+        "observed": "idempotency passed",
+        "duration_ms": 85,
+        "kind": "behavior"
+      },
+      {
+        "id": "mutation",
+        "criterion": "billing-idempotency",
+        "revision_sha": "f1d9d5934c977dd49d74b7f10175f06de34a113690b17e8c3e0becb7ed086514",
+        "status": "passed",
+        "observed": "Fixture tests rejected the behavior-changing mutant",
+        "witness": {
+          "status": "failed",
+          "observed": "retry changed the result\n+ actual - expected\n\n+ 'payment-1-25'\n- 'payment-2-25'\n           ^\n",
+          "duration_ms": 83
+        },
+        "mutated_suite": {
+          "status": "failed",
+          "observed": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'payment-2-25'\n- 'payment-1-25'\n           ^\n",
+          "duration_ms": 98
+        },
+        "kind": "test_effectiveness",
+        "file": "billing.ts"
+      },
+      {
+        "id": "boundary",
+        "criterion": "billing-domain-boundary",
+        "revision_sha": "f1d9d5934c977dd49d74b7f10175f06de34a113690b17e8c3e0becb7ed086514",
+        "status": "passed",
+        "observed": "No direct infrastructure import in the fixture domain",
+        "file": "billing.ts",
+        "kind": "architecture_boundary"
+      }
+    ]
+  },
+  "alternate": {
+    "fixture_id": "billing",
+    "base_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+    "candidate_sha": "828ad7204c063035c4471e2a2cd5d41009f54b2fdbf2bcde6f743fa3ecdefea1",
+    "contract_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "check_pack_version": "billing-v1",
+    "checks": [
+      {
+        "id": "baseline-suite",
+        "criterion": "billing-idempotency",
+        "revision_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+        "status": "passed",
+        "observed": "suite passed",
+        "duration_ms": 102
+      },
+      {
+        "id": "candidate-suite",
+        "criterion": "billing-idempotency",
+        "revision_sha": "828ad7204c063035c4471e2a2cd5d41009f54b2fdbf2bcde6f743fa3ecdefea1",
+        "status": "failed",
+        "observed": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'payment-2-25'\n- 'payment-1-25'\n           ^\n",
+        "duration_ms": 84
+      },
+      {
+        "id": "idempotency",
+        "criterion": "billing-idempotency",
+        "revision_sha": "828ad7204c063035c4471e2a2cd5d41009f54b2fdbf2bcde6f743fa3ecdefea1",
+        "status": "failed",
+        "observed": "retry changed the result\n+ actual - expected\n\n+ 'payment-1-25'\n- 'payment-2-25'\n           ^\n",
+        "duration_ms": 81,
+        "kind": "confirmed_defect"
+      },
+      {
+        "id": "mutation",
+        "criterion": "billing-idempotency",
+        "revision_sha": "828ad7204c063035c4471e2a2cd5d41009f54b2fdbf2bcde6f743fa3ecdefea1",
+        "status": "not_verified",
+        "observed": "A green candidate and a supported guard are required",
+        "kind": "test_effectiveness",
+        "file": "billing.ts"
+      },
+      {
+        "id": "boundary",
+        "criterion": "billing-domain-boundary",
+        "revision_sha": "828ad7204c063035c4471e2a2cd5d41009f54b2fdbf2bcde6f743fa3ecdefea1",
+        "status": "passed",
+        "observed": "No direct infrastructure import in the fixture domain",
+        "file": "billing.ts",
+        "kind": "architecture_boundary"
+      }
+    ]
+  },
+  "direct-trial": {
+    "fixture_id": "billing",
+    "base_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+    "candidate_sha": "b17d61b9096f0573497fd9d9ad9c167ea27252141eedcc41ccf37252a9dd4994",
+    "contract_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "check_pack_version": "billing-v1",
+    "checks": [
+      {
+        "id": "baseline-suite",
+        "criterion": "billing-idempotency",
+        "revision_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+        "status": "passed",
+        "observed": "suite passed",
+        "duration_ms": 92
+      },
+      {
+        "id": "candidate-suite",
+        "criterion": "billing-idempotency",
+        "revision_sha": "b17d61b9096f0573497fd9d9ad9c167ea27252141eedcc41ccf37252a9dd4994",
+        "status": "passed",
+        "observed": "suite passed",
+        "duration_ms": 97
+      },
+      {
+        "id": "idempotency",
+        "criterion": "billing-idempotency",
+        "revision_sha": "b17d61b9096f0573497fd9d9ad9c167ea27252141eedcc41ccf37252a9dd4994",
+        "status": "passed",
+        "observed": "idempotency passed",
+        "duration_ms": 92,
+        "kind": "behavior"
+      },
+      {
+        "id": "mutation",
+        "criterion": "billing-idempotency",
+        "revision_sha": "b17d61b9096f0573497fd9d9ad9c167ea27252141eedcc41ccf37252a9dd4994",
+        "status": "passed",
+        "observed": "Fixture tests rejected the behavior-changing mutant",
+        "witness": {
+          "status": "failed",
+          "observed": "retry changed the result\n+ actual - expected\n\n+ 'payment-1-25'\n- 'payment-2-25'\n           ^\n",
+          "duration_ms": 76
+        },
+        "mutated_suite": {
+          "status": "failed",
+          "observed": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'payment-2-25'\n- 'payment-1-25'\n           ^\n",
+          "duration_ms": 82
+        },
+        "kind": "test_effectiveness",
+        "file": "billing.ts"
+      },
+      {
+        "id": "boundary",
+        "criterion": "billing-domain-boundary",
+        "revision_sha": "b17d61b9096f0573497fd9d9ad9c167ea27252141eedcc41ccf37252a9dd4994",
+        "status": "failed",
+        "observed": "Domain imports infrastructure directly",
+        "file": "billing.ts",
+        "line": 1,
+        "kind": "architecture_boundary"
+      }
+    ]
+  },
+  "adapter-trial": {
+    "fixture_id": "billing",
+    "base_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+    "candidate_sha": "5796cf16a941074966019926c3ecb533d4611e5870f5ec4d2fb300db20fb6c9d",
+    "contract_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "check_pack_version": "billing-v1",
+    "checks": [
+      {
+        "id": "baseline-suite",
+        "criterion": "billing-idempotency",
+        "revision_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+        "status": "passed",
+        "observed": "suite passed",
+        "duration_ms": 80
+      },
+      {
+        "id": "candidate-suite",
+        "criterion": "billing-idempotency",
+        "revision_sha": "5796cf16a941074966019926c3ecb533d4611e5870f5ec4d2fb300db20fb6c9d",
+        "status": "passed",
+        "observed": "suite passed",
+        "duration_ms": 84
+      },
+      {
+        "id": "idempotency",
+        "criterion": "billing-idempotency",
+        "revision_sha": "5796cf16a941074966019926c3ecb533d4611e5870f5ec4d2fb300db20fb6c9d",
+        "status": "passed",
+        "observed": "idempotency passed",
+        "duration_ms": 81,
+        "kind": "behavior"
+      },
+      {
+        "id": "mutation",
+        "criterion": "billing-idempotency",
+        "revision_sha": "5796cf16a941074966019926c3ecb533d4611e5870f5ec4d2fb300db20fb6c9d",
+        "status": "passed",
+        "observed": "Fixture tests rejected the behavior-changing mutant",
+        "witness": {
+          "status": "failed",
+          "observed": "retry changed the result\n+ actual - expected\n\n+ 'payment-1-25'\n- 'payment-2-25'\n           ^\n",
+          "duration_ms": 77
+        },
+        "mutated_suite": {
+          "status": "failed",
+          "observed": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'payment-2-25'\n- 'payment-1-25'\n           ^\n",
+          "duration_ms": 79
+        },
+        "kind": "test_effectiveness",
+        "file": "billing.ts"
+      },
+      {
+        "id": "boundary",
+        "criterion": "billing-domain-boundary",
+        "revision_sha": "5796cf16a941074966019926c3ecb533d4611e5870f5ec4d2fb300db20fb6c9d",
+        "status": "passed",
+        "observed": "No direct infrastructure import in the fixture domain",
+        "file": "billing.ts",
+        "kind": "architecture_boundary"
+      }
+    ]
+  },
+  "stress": {
+    "base_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+    "contract_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "check_pack_version": "billing-v1",
+    "criterion": "billing-second-provider",
+    "trial_source": "pre-authored",
+    "outcome": "observed",
+    "trials": [
+      {
+        "revision_sha": "b17d61b9096f0573497fd9d9ad9c167ea27252141eedcc41ccf37252a9dd4994",
+        "changed_modules": [
+          "billing.ts",
+          "infrastructure.ts"
+        ],
+        "checks": [
+          {
+            "id": "baseline-behavior",
+            "criterion": "billing-idempotency",
+            "revision_sha": "b17d61b9096f0573497fd9d9ad9c167ea27252141eedcc41ccf37252a9dd4994",
+            "status": "passed",
+            "observed": "idempotency passed",
+            "duration_ms": 76
+          },
+          {
+            "id": "backlog-acceptance",
+            "criterion": "billing-second-provider",
+            "revision_sha": "b17d61b9096f0573497fd9d9ad9c167ea27252141eedcc41ccf37252a9dd4994",
+            "status": "passed",
+            "observed": "backlog passed",
+            "duration_ms": 77
+          },
+          {
+            "id": "boundary",
+            "criterion": "billing-domain-boundary",
+            "revision_sha": "b17d61b9096f0573497fd9d9ad9c167ea27252141eedcc41ccf37252a9dd4994",
+            "status": "failed",
+            "observed": "Domain imports infrastructure directly",
+            "file": "billing.ts",
+            "line": 1
+          }
+        ]
+      },
+      {
+        "revision_sha": "5796cf16a941074966019926c3ecb533d4611e5870f5ec4d2fb300db20fb6c9d",
+        "changed_modules": [
+          "composition.ts",
+          "infrastructure.ts"
+        ],
+        "checks": [
+          {
+            "id": "baseline-behavior",
+            "criterion": "billing-idempotency",
+            "revision_sha": "5796cf16a941074966019926c3ecb533d4611e5870f5ec4d2fb300db20fb6c9d",
+            "status": "passed",
+            "observed": "idempotency passed",
+            "duration_ms": 76
+          },
+          {
+            "id": "backlog-acceptance",
+            "criterion": "billing-second-provider",
+            "revision_sha": "5796cf16a941074966019926c3ecb533d4611e5870f5ec4d2fb300db20fb6c9d",
+            "status": "passed",
+            "observed": "backlog passed",
+            "duration_ms": 76
+          },
+          {
+            "id": "boundary",
+            "criterion": "billing-domain-boundary",
+            "revision_sha": "5796cf16a941074966019926c3ecb533d4611e5870f5ec4d2fb300db20fb6c9d",
+            "status": "passed",
+            "observed": "No direct infrastructure import in the fixture domain",
+            "file": "billing.ts"
+          }
+        ]
+      }
+    ]
+  },
+  "stress_inconclusive": {
+    "base_sha": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+    "contract_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "check_pack_version": "billing-v1",
+    "criterion": "billing-second-provider",
+    "trial_source": "pre-authored",
+    "outcome": "inconclusive",
+    "trials": [
+      {
+        "revision_sha": "b17d61b9096f0573497fd9d9ad9c167ea27252141eedcc41ccf37252a9dd4994",
+        "changed_modules": [
+          "billing.ts",
+          "infrastructure.ts"
+        ],
+        "checks": [
+          {
+            "id": "baseline-behavior",
+            "criterion": "billing-idempotency",
+            "revision_sha": "b17d61b9096f0573497fd9d9ad9c167ea27252141eedcc41ccf37252a9dd4994",
+            "status": "not_verified",
+            "observed": "Probe timed out",
+            "duration_ms": 4
+          },
+          {
+            "id": "backlog-acceptance",
+            "criterion": "billing-second-provider",
+            "revision_sha": "b17d61b9096f0573497fd9d9ad9c167ea27252141eedcc41ccf37252a9dd4994",
+            "status": "not_verified",
+            "observed": "Probe timed out",
+            "duration_ms": 3
+          },
+          {
+            "id": "boundary",
+            "criterion": "billing-domain-boundary",
+            "revision_sha": "b17d61b9096f0573497fd9d9ad9c167ea27252141eedcc41ccf37252a9dd4994",
+            "status": "failed",
+            "observed": "Domain imports infrastructure directly",
+            "file": "billing.ts",
+            "line": 1
+          }
+        ]
+      },
+      {
+        "revision_sha": "5796cf16a941074966019926c3ecb533d4611e5870f5ec4d2fb300db20fb6c9d",
+        "changed_modules": [
+          "composition.ts",
+          "infrastructure.ts"
+        ],
+        "checks": [
+          {
+            "id": "baseline-behavior",
+            "criterion": "billing-idempotency",
+            "revision_sha": "5796cf16a941074966019926c3ecb533d4611e5870f5ec4d2fb300db20fb6c9d",
+            "status": "not_verified",
+            "observed": "Probe timed out",
+            "duration_ms": 2
+          },
+          {
+            "id": "backlog-acceptance",
+            "criterion": "billing-second-provider",
+            "revision_sha": "5796cf16a941074966019926c3ecb533d4611e5870f5ec4d2fb300db20fb6c9d",
+            "status": "not_verified",
+            "observed": "Probe timed out",
+            "duration_ms": 3
+          },
+          {
+            "id": "boundary",
+            "criterion": "billing-domain-boundary",
+            "revision_sha": "5796cf16a941074966019926c3ecb533d4611e5870f5ec4d2fb300db20fb6c9d",
+            "status": "passed",
+            "observed": "No direct infrastructure import in the fixture domain",
+            "file": "billing.ts"
+          }
+        ]
+      }
+    ]
+  }
+}

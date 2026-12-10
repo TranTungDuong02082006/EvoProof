@@ -4,6 +4,7 @@ import { kvs, WhereConditions } from '@forge/kvs';
 import { makeResolver } from '@forge/resolver';
 import { setTimeout as wait } from 'node:timers/promises';
 import { createAssurance, createConsumer, DomainError } from './assurance.js';
+import { jiraIssueUrl } from './jira-links.js';
 
 const store = {
   get: key => kvs.get(key),
@@ -38,9 +39,10 @@ const jira = {
     if (!app.installationAri) throw new DomainError('unavailable');
     const installation = typeof app.installationAri === 'string' ? app.installationAri : app.installationAri.toString();
     if (!installation.startsWith('ari:cloud:ecosystem::installation/')) throw new DomainError('unavailable');
+    const { baseUrl } = await requestJira(route`/rest/api/3/serverInfo`);
     return {
       id: value.id, key: value.key, installation_id: installation,
-      url: new URL(`/browse/${encodeURIComponent(value.key)}`, value.self).href,
+      url: jiraIssueUrl(baseUrl, value.key),
       summary: value.fields.summary, description: value.fields.description,
     };
   },
