@@ -32,6 +32,9 @@ Fill one row per check. A check counts as passed only with a command or reproduc
 
 - **Cold start:** the first probe of the run took 2740 ms, the rest about 700 ms. Dương's first run on 2026-12-09 returned `not_verified`, then three reruns passed. The probe timeout is 12 s (`server.js`), so a plain timeout is unlikely. `verify.js` turns any sandbox error into "Probe could not finish" **without logging the cause**. Mitigation on the ops side: the systemd unit now runs a warm-up sandbox in `ExecStartPre` and refuses to start if the image or runsc is broken. The runner logging change is tracked in [`baf56b0`](https://github.com/TranTungDuong02082006/EvoProof/commit/baf56b0646f6081f2e7cd5c4df97398d8b2297af). It adds JSON journal events for future probe errors with the Forge run ID, exit code, signal and bounded stderr.
 - Forge 2.1.0 was deployed from the source recorded at [`40c4819`](https://github.com/TranTungDuong02082006/EvoProof/commit/40c481973af492626ec8e6a1193368281e8fdd22). Rebuilding the frontend from the locked dependencies reproduced the deployed `dist` byte for byte.
+- **Probe logging verified:** `baf56b0` passes `npm test` 14/14 (re-run by Mingpham 2026-12-11). It is not deployed yet; the VM still runs 36d979d. Dương checked the journal for the 2026-12-09 `not_verified` window: 91 lines, no warnings or errors, so the first-run cause is still unknown. Redeploy the runner at `baf56b0` so the next failure is logged.
+- **Forge 2.1.0 rebuild check:** at `baf56b0`, `npm --prefix frontend run build` then `forge lint -e production` with the real runner URL gives 0 errors. Without the build, lint fails with "missing resource 'frontend/dist'", so the build step is required before every deploy.
+- **Deadline 2027-01-05:** lint warns that the manifest must declare `app.rovo` when it uses `rovo:mcp` modules; after that date deploys will fail. Owner: ai-backend (manifest).
 
 ## Redaction rules for traces
 
