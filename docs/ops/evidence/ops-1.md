@@ -16,8 +16,8 @@ Fill one row per check. A check counts as passed only with a command or reproduc
 | A3 `get_assessment` = Jira panel | same | same | 2026-12-11 | Mingpham | PASS | evidence_status=available, 5/5 checks passed (baseline-suite 2740 ms, candidate-suite 720, idempotency 682, mutation killed 718, boundary passed); Passport panel shows Completed, fixed f1d9d5934c / baseline dafa741c81, 5 passed 0 failed 0 not verified |
 | D2 wrong-scope `get_assessment` (partial) | same | same | 2026-12-11 | Mingpham | PASS, partial | run 7f4f8d34… requested under EVO-1 → `not_found`; unknown run under EVO-2 → `not_found`; no data returned. EVO-1 may not exist, so the full D2 still needs a second real issue with its own run. |
 | Negative `request_assessment` inputs | same | same | 2026-12-11 | Mingpham | PASS | wrong contract_version → `stale_contract`; unknown candidate SHA → `unsupported_revision` |
-| D1 denied `get_engineering_context` | | | | | | |
-| Redacted trace committed | — | — | 2026-12-11 | Mingpham | PASS (admin calls) | [traces-2026-12-11.md](traces-2026-12-11.md). Add D1 and reviewer A1 when run. |
+| D1 denied `get_engineering_context` | Forge 2.1.0 | dev-site, Claude Code, account **denied** (private window) | 2026-12-11 | Mingpham | PASS (stopped at OAuth consent; see note) | `/mcp` OAuth OK, then the tool call returned `MCP_UNAUTHENTICATED: User consent required`. The consent page refused: "You don't have access to this app. This application is in development - only the owner of this application may grant it access." No issue data returned and nothing reached the runner. |
+| Redacted trace committed | — | — | 2026-12-11 | Mingpham | PASS (admin calls) | [traces-2026-12-11.md](traces-2026-12-11.md). D1 added; add reviewer A1 when run. |
 
 ### Pre-checks (supporting, not acceptance)
 
@@ -35,6 +35,7 @@ Fill one row per check. A check counts as passed only with a command or reproduc
 - **Probe logging verified:** `baf56b0` passes `npm test` 14/14 (re-run by Mingpham 2026-12-11). It is not deployed yet; the VM still runs 36d979d. Dương checked the journal for the 2026-12-09 `not_verified` window: 91 lines, no warnings or errors, so the first-run cause is still unknown. Redeploy the runner at `baf56b0` so the next failure is logged.
 - **Forge 2.1.0 rebuild check:** at `baf56b0`, `npm --prefix frontend run build` then `forge lint -e production` with the real runner URL gives 0 errors. Without the build, lint fails with "missing resource 'frontend/dist'", so the build step is required before every deploy.
 - **Deadline 2027-01-05:** lint warns that the manifest must declare `app.rovo` when it uses `rovo:mcp` modules; after that date deploys will fail. Owner: ai-backend (manifest).
+- **D1 was blocked by app distribution, not by Jira permissions.** The app isn't shared yet, so only its owner and contributors can grant OAuth consent. That means: (a) **dk0z can't run reviewer A1 until sharing is on** (or until they're added as a contributor, which would weaken the test); (b) once sharing is enabled for the independent site, this gate disappears, and **D1 must be re-run** so the Jira permission check (`read:jira-work` with no project access) is what refuses the denied account.
 
 ## Redaction rules for traces
 
