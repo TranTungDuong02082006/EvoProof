@@ -6,15 +6,17 @@ This is the runbook for the OPS-1 platform acceptance:
 
 It is also Stage 1, the platform spike, in `proposal-production.md` §7, and step B1 of the `ai-backend` plan. Do it **before** expanding UI or verifier scope. Record every step in [evidence/ops-1.md](evidence/ops-1.md).
 
-## Progress (2026-12-07)
+## Progress (2026-12-11)
 
 | Step | State |
 | --- | --- |
-| 1 Dev site, space, accounts | **Done** except two teammates' first login. Independent site: after the first production deploy. |
-| 2 Register the app | **Done** by Dương (…753d, `ai-backend` 36d979d). Mingpham is Admin contributor. |
-| 3 Runner host | Waiting on the host decision (environments.md D1–D6) |
-| 4 Deploy + install on dev site | Ready (`forge lint` clean). Waiting on `EVO_REMOTE_URL` (environments.md **D8**). |
-| 5–7 | Not started |
+| 1 Dev site, space, accounts | **Done.** Independent site: next, now that production exists. |
+| 2 Register the app | **Done** by Dương (…753d). Mingpham is Admin contributor. |
+| 3 Runner host | **Running** on Azure (Malaysia West) at `evoproof-runner-753d.malaysiawest.cloudapp.azure.com`, set up by Dương. smoke 5/5, sandbox 9/9. |
+| 4 Deploy + install on dev site | **Done.** Forge production 2.1.0 installed on dev-site; Passport panel works on EVO-2. |
+| 5 Share link + independent install | Not started |
+| 6 MCP tools + OAuth | **Done** for admin. |
+| 7 Calls | A1 (admin), A2, A3, negative inputs: **PASS**. D2 partial. **D1 and A1 as reviewer still to do.** See [evidence/ops-1.md](evidence/ops-1.md). |
 
 ## Prerequisites (each person who deploys)
 
@@ -70,11 +72,12 @@ forge install -e production --site evoproof-dev.atlassian.net --product jira
 ```
 
 Notes:
+- **Only a site admin can install.** A contributor who isn't site admin gets "Insufficient permissions to install app". The site admin can install a version someone else deployed without the manifest: `forge install -e production --site <site> --product jira --app-id-override <uuid>` (UUID only, no `ari:` prefix).
 - Without `EVO_REMOTE_URL` the CLI fails with "could not find environment variable 'EVO_REMOTE_URL'". For read-only commands (`forge environments list`, `forge lint`) before D8 is decided, `https://example.invalid` works. **Never deploy with it.**
 - `ai-backend` ships a placeholder panel (`static/backend-integration`). `frontend` points `resources.passport` at `frontend/dist`, which must be built first. Until the merge, smoke tests use the placeholder.
 
 Then:
-- Open **EVO-2** and confirm the EvoProof panel loads.
+- Open **EVO-2**, click the apps button (hexagon) under the issue title → **EvoProof**. Jira doesn't add app panels to issues automatically.
 - Check `forge logs -e production` and, once the runner exists, `journalctl -u evoproof-remote`.
 
 ## Step 5 · Share link and fresh install (independent admin)
@@ -86,12 +89,16 @@ Then:
 
 External MCP exposure is in **Preview**, and menus may change. Write the exact clicks you used into the evidence file. Official guide: [Connect to a third-party AI client](https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/#connect-to-a-third-party-ai-client-preview).
 
-1. **Site admin:** Atlassian Administration → **Apps** → **Sites** → *the site* → **Connected apps** → EvoProof → **Tools**. Enable the three tools for external clients.
+1. **Site admin:** Atlassian Administration → *the site* → **Site settings** → **Connected apps** → EvoProof → scroll to **TOOLS** → **Expose tools to MCP-compatible apps** → enable. One switch covers all three tools.
 2. **Tester:** in Claude Code (record `claude --version`):
    ```bash
    claude mcp add --transport http evoproof https://mcp.atlassian.com/forge/<app-uuid>
    ```
-   `<app-uuid>` is the part of `app.id` after `app/`. Then run `/mcp`, select `evoproof`, and complete OAuth **as the test account for that call** (reviewer for A1–A3, denied for D1).
+   `<app-uuid>` is the part of `app.id` after `app/`. **Restart Claude Code** so it loads the new server, then run `/mcp`, select `evoproof`, and complete OAuth **as the test account for that call** (reviewer for A1–A3, denied for D1).
+3. **First call per user:** it returns `MCP_UNAUTHENTICATED: User consent required` with a consent URL (`id.atlassian.com/outboundAuth/start…`). Open it signed in as the same Atlassian account and accept (`read:jira-user`, `read:jira-work`, `offline_access`). After that, calls work.
+4. **Before A2:** the issue needs an approved contract. A user with *Administer Projects* opens the EvoProof panel → **Contract**, ticks the confirmation and clicks **Approve contract**. `get_engineering_context` then returns `contract.version`.
+
+The Claude Code account and the Atlassian account are separate: Claude Code is only the client, and the Atlassian account chosen at OAuth decides what EvoProof allows.
 
 ## Step 7 · Allowed and denied calls (tester)
 

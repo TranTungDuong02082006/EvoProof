@@ -5,15 +5,19 @@ Fill one row per check. A check counts as passed only with a command or reproduc
 | Check | Commit / version | Environment | Date (ICT) | Tester | Result | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | Local setup from `setup-local.md` by a second member | | laptop OS / Node | | dk0z | | |
-| `doctor.sh --runner` on runner host | | host / provider | | Mingpham | | |
-| `check-sandbox.sh` all PASS | | image digest, runsc version | | Mingpham | | |
-| `smoke-remote.sh https://<host>` 5/5 | | | | Mingpham | | |
-| `forge deploy -e production` + dev-site install | | app ID (last 4 chars only) | | | | |
+| `doctor.sh --runner` on runner host | | Azure VM (Malaysia West) | | Mingpham | Pending | Not run yet on the Azure host |
+| `check-sandbox.sh` all PASS | runner at `ai-backend` 36d979d | Azure VM, gVisor, image `node@sha256:f3690d9d…b48f` | 2026-12-09 | Dương | PASS 9/9 | Dương's runner record (`runner-2026-12-09.md`, not yet pushed) |
+| `smoke-remote.sh https://<host>` 5/5 | `deploy-server` 7b16681 script | Azure runner over HTTPS, from macOS laptop | 2026-12-10 | Mingpham (Dương also 2026-12-09) | PASS 5/5 | health 200; submit/status/result without token 401; unexposed path 404; TLS valid to 2027-03-08 |
+| `forge deploy -e production` + dev-site install | Forge production v2 (deploy by Dương 2026-12-08), upgraded to 2.1.0 (frontend ef8dbf3 + backend 36d979d + issue_url fix; **source commit not yet pushed**) | app …753d, dev-site Jira | 2026-12-10 | Mingpham (install; site admin) | PASS | `forge install` granted read:jira-work, read:jira-user, storage:app, egress to the runner only; `forge install list` = production, Up-to-date; EvoProof panel renders on EVO-2 |
 | Independent site install from share link | | site alias | | independent admin | | |
-| External MCP tools enabled + OAuth (Claude Code version) | | | | | | |
-| A1 allowed `get_engineering_context` | | | | | | |
+| External MCP tools enabled + OAuth (Claude Code version) | Forge 2.1.0 | dev-site, Claude Code 2.1.341 | 2026-12-10 | Mingpham | PASS | Admin → Site settings → Connected apps → EvoProof: "Expose tools to MCP-compatible apps" Enabled. `claude mcp add` + `/mcp` OAuth as admin. First tool call returned `MCP_UNAUTHENTICATED: User consent required` with a one-time consent URL; after consent, calls succeed. |
+| A1 allowed `get_engineering_context` | Forge 2.1.0 | dev-site, account **admin/lead** | 2026-12-11 | Mingpham | PASS (as admin); **reviewer run by dk0z still required** | ok=true, approved contract version 92d3d782…401b, 2 criteria, catalog billing-v1 with 6 revisions, issue_url = dev-site browse URL |
+| A2 `request_assessment` (baseline → fixed) | Forge 2.1.0, runner 36d979d | dev-site + Azure runner, account admin/lead | 2026-12-11 | Mingpham | PASS | run 7f4f8d34-b6d8-21c7-5dc1-c589e48ed3fe, attempt 42285262…; queued → running → completed. Same request_id again returns the same run (idempotent). |
+| A3 `get_assessment` = Jira panel | same | same | 2026-12-11 | Mingpham | PASS | evidence_status=available, 5/5 checks passed (baseline-suite 2740 ms, candidate-suite 720, idempotency 682, mutation killed 718, boundary passed); Passport panel shows Completed, fixed f1d9d5934c / baseline dafa741c81, 5 passed 0 failed 0 not verified |
+| D2 wrong-scope `get_assessment` (partial) | same | same | 2026-12-11 | Mingpham | PASS, partial | run 7f4f8d34… requested under EVO-1 → `not_found`; unknown run under EVO-2 → `not_found`; no data returned. EVO-1 may not exist, so the full D2 still needs a second real issue with its own run. |
+| Negative `request_assessment` inputs | same | same | 2026-12-11 | Mingpham | PASS | wrong contract_version → `stale_contract`; unknown candidate SHA → `unsupported_revision` |
 | D1 denied `get_engineering_context` | | | | | | |
-| Redacted trace committed | | | | | | |
+| Redacted trace committed | — | — | 2026-12-11 | Mingpham | PASS (admin calls) | [traces-2026-12-11.md](traces-2026-12-11.md). Add D1 and reviewer A1 when run. |
 
 ### Pre-checks (supporting, not acceptance)
 
@@ -22,6 +26,12 @@ Fill one row per check. A check counts as passed only with a command or reproduc
 | Denied account can't open space EVO in Jira | — | dev-site, Jira web, private window | 2026-12-04 | Mingpham | PASS | "You don't have permission to view this space", 404 on `/jira/software/projects/EVO`. Jira-level only; D1 over MCP is still required. |
 | Contributor access from CLI | `ai-backend` 36d979d, Forge CLI 16.0.0, Node 24.23.0 | macOS laptop | 2026-12-07 | Mingpham | PASS | `forge whoami` = admin; `forge environments list` shows development, staging, production for app …753d |
 | `forge lint -e production` | `ai-backend` 36d979d | macOS laptop, `EVO_REMOTE_URL` dummy | 2026-12-07 | Mingpham | PASS | "No issues found" |
+| Runner health during the assessment | — | Azure runner | 2026-12-11 | Mingpham | PASS | `/healthz` 200 ×6 while the run was in progress |
+
+### Findings to follow up (OPS-2)
+
+- **Cold start:** the first probe of the run took 2740 ms, the rest about 700 ms. Dương's first run on 2026-12-09 returned `not_verified`, then three reruns passed. The probe timeout is 12 s (`server.js`), so a plain timeout is unlikely. `verify.js` turns any sandbox error into "Probe could not finish" **without logging the cause**. Mitigation on the ops side: the systemd unit now runs a warm-up sandbox in `ExecStartPre` and refuses to start if the image or runsc is broken. Ask Dương to log the docker error (stderr, exit code) with the run ID.
+- **Release traceability:** Forge 2.1.0 was deployed from code that is not on any pushed branch. Record "Forge 2.1.0 = commit X" once pushed.
 
 ## Redaction rules for traces
 

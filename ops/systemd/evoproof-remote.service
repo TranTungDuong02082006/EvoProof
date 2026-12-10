@@ -19,6 +19,13 @@ EnvironmentFile=/etc/evoproof/remote.env
 Environment=TMPDIR=/var/lib/evoproof/snapshots
 Environment=DOCKER_CONFIG=/var/lib/evoproof/.docker
 Environment=NODE_ENV=production
+# Warm-up and fail-fast check: start one throwaway sandbox with the same isolation
+# flags as backend/sandbox.js before accepting jobs. It loads the pinned image and
+# gVisor once, so the first real probe doesn't pay the cold start (observed
+# 2.7 s vs ~0.7 s on 2026-12-11), and the service refuses to start if the image is
+# missing (--pull=never) or runsc is broken, instead of returning not_verified.
+ExecStartPre=/usr/bin/docker run --rm --pull=never --runtime=runsc --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges=true --memory=128m --cpus=1 --pids-limit=32 --user=65534:65534 --entrypoint=node ${EVO_VERIFIER_IMAGE} -e "process.exit(0)"
+TimeoutStartSec=90
 ExecStart=/usr/bin/node backend/server.js
 Restart=on-failure
 RestartSec=3
