@@ -48,29 +48,49 @@ function architecture(revision) {
   return { status: 'passed', observed: 'No direct infrastructure import in the fixture domain', file: 'billing.ts' };
 }
 
-export function createVerifier({ runProbe = localProbe, timeoutMs = 4000 } = {}) {
-  async function probe(revision, name, mutated = false) {
-    const started = Date.now();
-    try {
-      const result = await withSnapshot(revision, mutated, directory =>
-        runProbe({ directory, probe: name, timeoutMs }));
-      if (!['passed', 'failed'].includes(result?.status) || typeof result.observed !== 'string') {
-        return unavailable('Probe returned unsupported output');
+function probeStderr(stderr) {
+  if (typeof stderr !== 'string') return null;
+  return stderr.trim()
+    .replace(/\b(authorization|proxy-authorization)\s*:[^\r\n]*/gi, '$1: [redacted]')
+    .replace(/\bBearer\s+[^\s,;]+/gi, 'Bearer [redacted]')
+    .replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, '$1[redacted]@')
+    .slice(0, 2048) || null;
+}
+
+export function createVerifier({ runProbe = localProbe, timeoutMs = 4000, onProbeError } = {}) {
+  function probeFor({ run_id = null, attempt_id = null }) {
+    return async function probe(revision, name, mutated = false) {
+      const started = Date.now();
+      try {
+        const result = await withSnapshot(revision, mutated, directory =>
+          runProbe({ directory, probe: name, timeoutMs }));
+        if (!['passed', 'failed'].includes(result?.status) || typeof result.observed !== 'string') {
+          return unavailable('Probe returned unsupported output');
+        }
+        return { ...result, duration_ms: Date.now() - started };
+      } catch (error) {
+        const duration_ms = Date.now() - started;
+        const timed_out = error?.killed === true;
+        onProbeError?.({
+          event: 'verifier_probe_failed', run_id, attempt_id, probe: name,
+          revision_sha: revision.sha, mutated, duration_ms, timed_out,
+          exit_code: Number.isInteger(error?.code) ? error.code : null,
+          error_code: typeof error?.code === 'string' ? error.code : null,
+          error_name: typeof error?.name === 'string' ? error.name : null,
+          signal: error?.signal ?? null, stderr: probeStderr(error?.stderr),
+        });
+        return { ...unavailable(timed_out ? 'Probe timed out' : 'Probe could not finish'), duration_ms };
       }
-      return { ...result, duration_ms: Date.now() - started };
-    } catch (error) {
-      return {
-        ...unavailable(error?.killed ? 'Probe timed out' : 'Probe could not finish'),
-        duration_ms: Date.now() - started,
-      };
-    }
+    };
   }
 
   function evidence(id, criterion, revision, result, extra = {}) {
     return { id, criterion, revision_sha: revision.sha, ...result, ...extra };
   }
 
-  async function verify({ fixture_id, base_sha, candidate_sha, contract_version }) {
+  async function verify(input) {
+    const { fixture_id, base_sha, candidate_sha, contract_version } = input;
+    const probe = probeFor(input);
     const base = revisionBySha(base_sha);
     const candidate = revisionBySha(candidate_sha);
     if (fixture_id !== FIXTURE_ID || !base || !candidate) throw new Error('Unsupported fixture revision');
@@ -110,7 +130,9 @@ export function createVerifier({ runProbe = localProbe, timeoutMs = 4000 } = {})
     return { fixture_id, base_sha, candidate_sha, contract_version, check_pack_version: CHECK_PACK_VERSION, checks };
   }
 
-  async function stress({ base_sha, trial_shas, contract_version }) {
+  async function stress(input) {
+    const { base_sha, trial_shas, contract_version } = input;
+    const probe = probeFor(input);
     const base = revisionBySha(base_sha);
     const trials = Array.isArray(trial_shas) ? trial_shas.map(revisionBySha) : [];
     if (!base || trials.length !== 2 || trials.some(trial => !trial) || trial_shas[0] === trial_shas[1]) {

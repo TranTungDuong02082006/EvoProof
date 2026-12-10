@@ -57,7 +57,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const appId = process.env.EVO_FORGE_APP_ID;
   const image = process.env.EVO_VERIFIER_IMAGE;
   const authenticate = createForgeAuthenticator(appId);
-  const verifier = createVerifier({ runProbe: createSandboxProbe(image), timeoutMs: 12_000 });
+  const verifier = createVerifier({
+    runProbe: createSandboxProbe(image), timeoutMs: 12_000,
+    onProbeError: event => console.error(JSON.stringify(event)),
+  });
   const store = createDiskStore(resolve(process.env.EVO_JOB_DIR ?? '.evoproof/jobs'));
   const jobs = createJobService({ store, verifier, runnerVersion: image });
   createRemoteServer({ authenticate, jobs }).listen(Number(process.env.PORT ?? 8080), () => {
