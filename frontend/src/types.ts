@@ -81,7 +81,8 @@ export interface Evidence extends ProbeResult {
   command?: string;
   output?: string;
   trace?: { expected: Record<string, unknown>; observed: Record<string, unknown>;
-    input: Record<string, unknown>; ledger: Record<string, unknown>[] };
+    input: { switchProvider?: boolean; payment?: { amount: number }; freshPayment?: { amount: number } };
+    ledger: Record<string, unknown>[]; receipts?: { retry: unknown; fresh: unknown } };
 }
 
 export interface ReportScope {

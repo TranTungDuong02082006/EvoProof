@@ -175,13 +175,28 @@ function EvolutionForm({ client, context, onOpen, onContract, onStale }: Props) 
 function PullVerdict({ run }: { run: Assessment }) {
   const failure = assessmentReport(run)?.checks.find(check => check.status === 'failed');
   const trace = failure?.trace;
+  const amountMismatch = trace?.ledger.find(capture => {
+    const request = capture.phase === 'fresh' ? trace.input.freshPayment : trace.input.payment;
+    return request && request.amount !== capture.amount;
+  });
+  const amountRequest = amountMismatch?.phase === 'fresh' ? trace?.input.freshPayment : trace?.input.payment;
   return <section className={`notice ${run.verdict === 'ready_to_review' ? '' : 'warning'}`} aria-label="Review verdict" role="status">
     <strong>{run.verdict === 'request_changes' ? 'Request changes' : run.verdict === 'ready_to_review' ?
       'Ready for review' : run.verdict === 'stale' ? 'Stale evidence' : 'Not verified'}</strong>
-    {run.verdict === 'request_changes' && trace && <p>{failure?.id === 'backlog-retry' ? 'The backlog scenario failed.' :
-      'The current retry requirement failed.'} Expected {String(trace.expected.retryCaptures)} capture, observed {String(trace.observed.retryCaptures)}.
-      {trace.observed.sameReceipt !== trace.expected.sameReceipt && ' The retry returned a different receipt.'}</p>}
-    {run.verdict === 'request_changes' && trace && <details><summary>Observed payment ledger</summary><pre>{JSON.stringify(trace.ledger, null, 2)}</pre></details>}
+    {run.verdict === 'request_changes' && trace && <>
+      <p>{failure?.id === 'backlog-retry' ? 'The backlog scenario failed.' : 'The current retry requirement failed.'}</p>
+      {trace.observed.retryCaptures !== trace.expected.retryCaptures &&
+        <p>Expected {String(trace.expected.retryCaptures)} capture, observed {String(trace.observed.retryCaptures)}.</p>}
+      {trace.observed.sameReceipt !== trace.expected.sameReceipt && <p>The retry returned a different receipt.</p>}
+      {amountMismatch && <p>Requested {amountRequest?.amount}, captured {String(amountMismatch.amount)}.</p>}
+      {trace.observed.freshProvider !== trace.expected.freshProvider &&
+        <p>The fresh payment should use {String(trace.expected.freshProvider)}. The ledger shows {String(trace.observed.freshProvider ?? 'no capture')}.</p>}
+      {trace.observed.freshReceiptMatches === false && <p>The fresh payment receipt does not match its capture.</p>}
+      {Number(trace.observed.unexpectedCaptures) > 0 && <p>The ledger includes a capture for a different payment.</p>}
+      <details><summary>Observed payment evidence</summary><pre>{JSON.stringify({
+        ledger: trace.ledger, receipts: trace.receipts,
+      }, null, 2)}</pre></details>
+    </>}
     {run.verdict === 'ready_to_review' && run.scenario?.mode === 'advisory' && failure &&
       <p>The advisory backlog check failed. Review the evidence before approving.</p>}
     {run.freshness_unavailable && <p>GitHub head could not be confirmed. Refresh before recording a decision.</p>}
@@ -234,7 +249,7 @@ export function AssuranceWorkspace(props: Props) {
       <section className="card passport-card" aria-label="Selected verification run"><PanelHeader eyebrow={run.type === 'stress' ? 'Evolution evidence' : 'Engineering assurance'} title={run.type === 'stress' ? 'Evolution report' : 'Verification Passport'} icon={<FileCheck2 size={21} />}>
         <button className="icon-button" disabled={loading || rerunning} onClick={refresh} aria-label="Refresh assessment"><RefreshCw size={17} className={loading ? 'spin' : ''} /></button>
       </PanelHeader>{run.pull && !isPending(run.status) ? <PullVerdict run={run} /> : <RunProgress run={run} />}
-        {(run.stale || context.stale) && <p className="notice warning">{run.pull ? 'Stale evidence: the PR head or the approved Jira scenario changed.' : 'Stale evidence: the source or approved contract changed. This report is retained for history.'}<button className="text-button" onClick={() => onView('contract')}>Review current contract<ArrowRight size={14} /></button></p>}
+        {(run.stale || context.stale) && <p className="notice warning">{run.pull ? 'Stale evidence: the PR head, approved Jira scenario or verification rules changed.' : 'Stale evidence: the source or approved contract changed. This report is retained for history.'}<button className="text-button" onClick={() => onView('contract')}>Review current contract<ArrowRight size={14} /></button></p>}
         <RunIdentity run={run} context={context} />
         {assessmentReport(run) && <div className="check-totals" aria-label="Check outcomes">{(['passed', 'failed', 'not_verified'] as const).map(status =>
           <div key={status}><strong>{assessmentReport(run)!.checks.filter(check => check.status === status).length}</strong><StatusBadge status={status} /></div>)}</div>}

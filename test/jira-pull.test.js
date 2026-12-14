@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { createPullSource } from '../backend/pull-source.js';
-import { parsePullUrl, parseScenario } from '../contracts/scenario.js';
+import { digest, parsePullUrl, parseScenario } from '../contracts/scenario.js';
 import { acceptance, openProof } from './support/pull-proof.mjs';
 
 const url = 'https://github.com/proof-team/billing/pull/1';
@@ -14,10 +14,11 @@ const h2 = '3'.repeat(40);
 const targetRepo = { id: repositoryId };
 const tree = '4'.repeat(40);
 
-async function githubFixture() {
+async function githubFixture({ fixedSource } = {}) {
   const fixtures = Object.fromEntries(await Promise.all([[h1, 'h1'], [h2, 'h2']].map(async ([head, name]) => [
     head, await readFile(new URL(`./fixtures/payment-pr/${name}.mjs`, import.meta.url)),
   ])));
+  if (fixedSource) fixtures[h2] = fixedSource;
   let head = h1;
   let sourceHead = h1;
   let entryMode = '100644';
@@ -133,34 +134,124 @@ test('an explicitly approved advisory condition stays visible and does not block
   assert.deepEqual(run.report.checks.map(check => check.status), ['passed', 'failed']);
 });
 
-test('missing, duplicate, or contradictory checks cannot become available evidence', async t => {
+test('missing, duplicate, or contradictory evidence cannot become available or authorize a review', async t => {
   const github = await githubFixture();
+  github.advance();
   const proof = await openProof({ url, repositoryId, fetcher: github.fetcher });
   t.after(() => proof.close());
-  // Copy a real executed response, then deliver it with a missing or duplicate check.
-  const contract = await proof.approve('keep');
-  const { run } = await proof.verify(contract, 'original', h1);
+  const contract = await proof.approve('switch');
+  const { run } = await proof.verify(contract, 'original', h2);
   assert.equal(run.verdict, 'ready_to_review');
-  const { createConsumer } = await import('../src/assurance.js');
-  const runRecord = {
-    ...run, installation_id: 'proof-installation', fixture_id: 'github-payment',
-    scenario_digest: contract.scenario_digest, source_digest: contract.source_digest,
-    source_kind: 'github_pr', deadline_ms: Date.now() + 10_000,
-  };
-  const [current, future] = run.report.checks;
-  const contradictory = { ...future, trace: { ...future.trace,
-    observed: { ...future.trace.observed, retryCaptures: 2 } } };
-  for (const malformed of [[current], [current, current], [current, contradictory]]) {
-    const memory = new Map([['scope', runRecord]]);
-    const store = { get: async key => memory.get(key), put: async (key, val) => memory.set(key, val),
-      create: async (key, val) => memory.set(key, val) };
-    const remote = {
-      submit: async () => ({ job_id: 'f'.repeat(64), run_id: run.run_id, attempt_id: run.attempt_id }),
-      result: async () => ({ status: 'completed', run_id: run.run_id, attempt_id: run.attempt_id,
-        report: { ...run.report, checks: malformed } }),
+  const readResult = proof.remote.result;
+  const cases = [
+    ['missing-check', report => { report.checks.pop(); }],
+    ['duplicate-check', report => { report.checks[1] = report.checks[0]; }],
+    ['empty-ledger', (_, trace) => { trace.ledger = []; }],
+    ['extra-capture', (_, trace) => {
+      trace.ledger.splice(1, 0, { ...trace.ledger[0], phase: 'retry', acknowledgementLost: false,
+        receiptId: 'unexpected-second-capture' });
+    }],
+    ['wrong-provider', (_, trace) => { trace.ledger.at(-1).provider = 'primary'; }],
+    ['lost-ack-removed', (_, trace) => { trace.ledger[0].acknowledgementLost = false; }],
+    ['wrong-amount', (_, trace) => { trace.ledger[0].amount++; }],
+    ['missing-receipt', (_, trace) => { delete trace.receipts.retry; }],
+    ['changed-receipt', (_, trace) => { trace.receipts.retry.id = 'different-receipt'; }],
+    ['changed-input', (_, trace) => { trace.input.payment.amount++; }],
+    ['changed-summary', (_, trace) => { trace.observed.retryCaptures = 2; }],
+  ];
+  for (const [name, mutateReport] of cases) {
+    proof.remote.result = async jobId => {
+      const result = await readResult(jobId);
+      if (result.status === 'completed') mutateReport(result.report, result.report.checks[1].trace);
+      return result;
     };
-    const consume = createConsumer({ store, remote, wait: async () => undefined });
-    await consume({ key: 'scope', run_id: run.run_id });
-    assert.deepEqual(memory.get(`run:${run.run_id}:terminal`), { status: 'failed', error: 'mismatched_evidence' });
+    const { run: rejected } = await proof.verify(contract, name, h2);
+    assert.equal(rejected.error, 'mismatched_evidence', name);
+    assert.equal(rejected.evidence_status, 'not_verified', name);
+    assert.equal(rejected.evidence_digest, null, name);
+    assert.equal(rejected.verdict, 'not_verified', name);
+    await assert.rejects(proof.domain.review({ ...proof.input, run_id: rejected.run_id, decision: 'approve' }),
+      { code: 'not_verified' }, name);
   }
+
+  // Retaining a report in storage does not make its verdict trusted.
+  const key = `run:${run.run_id}:terminal`;
+  const terminal = await proof.store.get(key);
+  const reordered = structuredClone(terminal);
+  reordered.report.pull = Object.fromEntries(Object.entries(reordered.report.pull).reverse());
+  await proof.store.put(key, reordered);
+  assert.equal((await proof.domain.assessment({ ...proof.input, run_id: run.run_id })).verdict, 'ready_to_review');
+
+  const tamperedLedger = structuredClone(terminal);
+  tamperedLedger.report.checks[1].trace.ledger = [];
+  for (const tampered of [tamperedLedger, { ...terminal, evidence_digest: '0'.repeat(64) }]) {
+    await proof.store.put(key, tampered);
+    await assert.rejects(proof.domain.review({ ...proof.input, run_id: run.run_id, decision: 'approve' }),
+      { code: 'not_verified' });
+  }
+});
+
+test('charging 2,501 for a 2,500 request records a counterexample and blocks approval', async t => {
+  // Use the same stable routing behavior as H2 and vary only the amount charged.
+  const source = (await readFile(new URL('./fixtures/payment-pr/h2.mjs', import.meta.url), 'utf8'))
+    .replace('](request,', ']({ ...request, amount: request.amount + 1 },');
+  const github = await githubFixture({ fixedSource: Buffer.from(source) });
+  github.advance();
+  const proof = await openProof({ url, repositoryId, fetcher: github.fetcher });
+  t.after(() => proof.close());
+  const contract = await proof.approve('switch');
+  const { run } = await proof.verify(contract, 'amount-mutation', h2);
+  assert.equal(run.status, 'completed');
+  assert.equal(run.verdict, 'request_changes');
+  assert.deepEqual(run.report.checks.map(check => check.status), ['failed', 'failed']);
+  for (const { trace } of run.report.checks) {
+    assert.equal(trace.observed.amountsMatch, false);
+    assert.equal(trace.observed.retryCaptures, 1);
+    assert.equal(trace.observed.sameReceipt, true);
+    assert.deepEqual(trace.ledger.map(capture => capture.amount), [2501, 2501]);
+    assert.equal(trace.input.payment.amount, 2500);
+  }
+  await assert.rejects(proof.domain.review({ ...proof.input, run_id: run.run_id, decision: 'approve' }),
+    { code: 'checks_failed' });
+});
+
+test('a historical payment v1 verdict remains viewable and requires reapproval and a new run', async t => {
+  const github = await githubFixture();
+  github.advance();
+  const proof = await openProof({ url, repositoryId, fetcher: github.fetcher });
+  t.after(() => proof.close());
+  const approved = await proof.approve('switch');
+  const { run } = await proof.verify(approved, 'prior-run', h2);
+  assert.equal(run.verdict, 'ready_to_review');
+  await proof.domain.review({ ...proof.input, run_id: run.run_id, decision: 'approve' });
+
+  const legacyPack = 'payment-evolution-v1';
+  const legacyContract = { ...approved, check_pack_version: legacyPack, version: digest('legacy-approval') };
+  const issueScope = `issue:${digest(['proof-installation', proof.input.issue_key])}`;
+  const recordKey = `${issueScope}:run:${run.run_id}`;
+  await proof.store.put(`${issueScope}:active-contract`, legacyContract);
+  await proof.store.put(recordKey, { ...await proof.store.get(recordKey), contract: legacyContract,
+    contract_version: legacyContract.version, check_pack_version: legacyPack });
+  const terminalKey = `run:${run.run_id}:terminal`;
+  const terminal = await proof.store.get(terminalKey);
+  terminal.report.check_pack_version = legacyPack;
+  terminal.report.contract_version = legacyContract.version;
+  for (const check of terminal.report.checks) delete check.trace.receipts;
+  await proof.store.put(terminalKey, terminal);
+
+  assert.equal((await proof.domain.context(proof.input)).stale, true);
+  await assert.rejects(proof.verify(legacyContract, 'legacy-rerun', h2), { code: 'stale_contract' });
+  const old = await proof.domain.assessment({ ...proof.input, run_id: run.run_id });
+  assert.equal(old.verdict, 'stale');
+  assert.equal(old.evidence_status, 'not_verified');
+  assert.equal(old.report.check_pack_version, legacyPack);
+  assert.equal(old.decision.decision, 'approve');
+  await assert.rejects(proof.domain.review({ ...proof.input, run_id: run.run_id, decision: 'approve' }),
+    { code: 'stale_head' });
+
+  const refreshed = await proof.approve('switch');
+  const { run: current } = await proof.verify(refreshed, 'refreshed', h2);
+  assert.notEqual(refreshed.version, legacyContract.version);
+  assert.equal(current.check_pack_version, 'payment-evolution-v2');
+  assert.equal(current.verdict, 'ready_to_review');
 });

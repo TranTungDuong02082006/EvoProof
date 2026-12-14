@@ -1,86 +1,71 @@
+import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+
 class AcknowledgementLost extends Error {}
 
-function createProvider(name, ledger, loseAcknowledgement) {
-  const receipts = new Map();
-  return ({ paymentId, amount }, key) => {
-    if (receipts.has(key)) return receipts.get(key);
-
-    const receipt = { id: `${name}-${receipts.size + 1}`, provider: name, paymentId, amount };
-    receipts.set(key, receipt);
-    ledger.push({ provider: name, key, paymentId, amount, receiptId: receipt.id });
-    if (loseAcknowledgement) {
-      loseAcknowledgement = false;
-      throw new AcknowledgementLost('The provider captured the payment and the response was lost');
-    }
-    return receipt;
-  };
-}
-
-function createFixture(loseAcknowledgement) {
+function createFixture() {
   let route = 'primary';
+  let phase = 'initial';
   let attempt = 0;
   const ledger = [];
+
+  function provider(name, loseAcknowledgement) {
+    const receipts = new Map();
+    return ({ paymentId, amount }, key) => {
+      if (receipts.has(key)) return receipts.get(key);
+      const receipt = { id: `${name}-${receipts.size + 1}`, provider: name, paymentId, amount };
+      receipts.set(key, receipt);
+      ledger.push({ phase, provider: name, paymentId, amount, receiptId: receipt.id,
+        acknowledgementLost: loseAcknowledgement });
+      if (loseAcknowledgement) {
+        loseAcknowledgement = false;
+        throw new AcknowledgementLost('The provider captured the payment and the response was lost');
+      }
+      return receipt;
+    };
+  }
+
   const dependencies = {
-    providers: {
-      primary: createProvider('primary', ledger, loseAcknowledgement),
-      secondary: createProvider('secondary', ledger, false),
-    },
+    providers: { primary: provider('primary', true), secondary: provider('secondary', false) },
     selectProvider: () => route,
     nextAttemptKey: () => `attempt-${++attempt}`,
-    // This store survives a checkout service restart in the fixture.
+    // Keep the operation store across the simulated checkout restart.
     operations: new Map(),
   };
-  return { dependencies, ledger, switchRoute: () => { route = 'secondary'; } };
+  return { dependencies, ledger,
+    retry: switchProvider => { phase = 'retry'; if (switchProvider) route = 'secondary'; },
+    fresh: () => { phase = 'fresh'; },
+  };
 }
 
-const originalRequest = Object.freeze({ paymentId: 'checkout-1', amount: 2500 });
-const freshRequest = Object.freeze({ paymentId: 'checkout-2', amount: 2500 });
+function snapshotReceipt(receipt) {
+  if (!receipt || typeof receipt !== 'object') return null;
+  const { id, provider, paymentId, amount } = receipt;
+  const text = value => typeof value === 'string' && value.length > 0 && value.length <= 128;
+  return text(id) && text(provider) && text(paymentId) && Number.isSafeInteger(amount) && amount >= 0
+    ? { id, provider, paymentId, amount } : null;
+}
 
-function observeRetry(candidate, { switchProvider = false } = {}) {
-  const fixture = createFixture(true);
+function observeRetry(candidate, { payment, freshPayment, switchProvider }) {
+  const fixture = createFixture();
   const firstService = candidate(fixture.dependencies);
   try {
-    firstService(originalRequest);
+    firstService(Object.freeze(payment));
     throw new Error('The fixture failed to inject a lost response');
   } catch (error) {
     if (!(error instanceof AcknowledgementLost)) throw error;
   }
 
-  if (switchProvider) fixture.switchRoute();
+  fixture.retry(switchProvider);
   const restartedService = candidate(fixture.dependencies);
-  const retryReceipt = restartedService(originalRequest);
-  const freshReceipt = restartedService(freshRequest);
-  const originalCaptures = fixture.ledger.filter(event => event.paymentId === originalRequest.paymentId);
-  const freshCaptures = fixture.ledger.filter(event => event.paymentId === freshRequest.paymentId);
-
-  return {
-    input: { payment: originalRequest, freshPayment: freshRequest, switchProvider },
-    expected: { retryCaptures: 1, sameReceipt: true, freshCaptures: 1,
-      freshProvider: switchProvider ? 'secondary' : 'primary' },
-    observed: {
-      retryCaptures: originalCaptures.length,
-      sameReceipt: originalCaptures[0]?.receiptId === retryReceipt.id,
-      freshCaptures: freshCaptures.length,
-      freshProvider: freshReceipt.provider,
-    },
-    ledger: fixture.ledger,
-  };
+  const retry = snapshotReceipt(restartedService(payment));
+  fixture.fresh();
+  const fresh = snapshotReceipt(restartedService(Object.freeze(freshPayment)));
+  return { ledger: fixture.ledger, receipts: { retry, fresh } };
 }
 
-// Only the trusted check pack launches the executable probe.
-if (process.argv[2] === 'verify-payment') {
-  const { pathToFileURL } = await import('node:url');
-  const { join } = await import('node:path');
-  const assert = await import('node:assert/strict');
-  const { createCheckout } = await import(pathToFileURL(join(process.argv[3], 'checkout.mjs')).href);
-  const trace = observeRetry(createCheckout, { switchProvider: process.argv[4] === 'switch' });
-  const expected = JSON.parse(process.argv[5]);
-  let status = 'passed';
-  try {
-    assert.deepStrictEqual(trace.observed, expected);
-  } catch (error) {
-    if (!(error instanceof assert.AssertionError)) throw error;
-    status = 'failed';
-  }
-  console.log(JSON.stringify({ status, observed: JSON.stringify(trace.observed), trace: { ...trace, expected } }));
+const [probe, directory, input] = process.argv.slice(2);
+if (probe === 'verify-payment') {
+  const { createCheckout } = await import(pathToFileURL(join(directory, 'checkout.mjs')).href);
+  console.log(JSON.stringify(observeRetry(createCheckout, JSON.parse(input))));
 }

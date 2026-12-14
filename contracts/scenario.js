@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-export const PAYMENT_PACK = 'payment-evolution-v1';
+export const PAYMENT_PACK = 'payment-evolution-v2';
 export const PAYMENT_FILE = 'checkout.mjs';
 export const PAYMENT_CHECKS = Object.freeze({
   'current-retry': 'payment-retry',
@@ -78,29 +78,93 @@ export function validPull(target, snapshot = false) {
     (!snapshot || (gitSha(target.blob_sha) && /^[a-f0-9]{64}$/.test(target.snapshot_digest))));
 }
 
+const originalPayment = Object.freeze({ paymentId: 'checkout-1', amount: 2500 });
+const freshPayment = Object.freeze({ paymentId: 'checkout-2', amount: 2500 });
+const capturePhases = ['initial', 'retry', 'fresh'];
+const boundedText = value => typeof value === 'string' && value.length > 0 && value.length <= 128;
+const money = value => Number.isSafeInteger(value) && value >= 0;
+
 export function paymentExpectation(scenario, check) {
   const route = check === 'current-retry' ? 'keep' : scenario.provider_at_retry;
-  return { route, expected: { retryCaptures: scenario.max_captures, sameReceipt: scenario.same_receipt,
-    freshCaptures: 1, freshProvider: route === 'switch' ? 'secondary' : 'primary' } };
+  return {
+    input: { payment: originalPayment, freshPayment, switchProvider: route === 'switch' },
+    expected: { retryCaptures: scenario.max_captures, sameReceipt: scenario.same_receipt,
+      freshCaptures: 1, freshProvider: route === 'switch' ? 'secondary' : 'primary',
+      amountsMatch: true, freshReceiptMatches: true, unexpectedCaptures: 0 },
+  };
+}
+
+function receiptMatches(receipt, capture) {
+  return Boolean(receipt && capture && receipt.id === capture.receiptId && receipt.provider === capture.provider &&
+    receipt.paymentId === capture.paymentId && receipt.amount === capture.amount);
+}
+
+function sameFields(actual, expected) {
+  return actual && Object.keys(actual).length === Object.keys(expected).length &&
+    Object.entries(expected).every(([key, value]) => Object.hasOwn(actual, key) && actual[key] === value);
+}
+
+function validReceipt(receipt) {
+  // Null records that the checkout did not return a recognizable receipt.
+  return receipt === null || Boolean(receipt && boundedText(receipt.id) && boundedText(receipt.provider) &&
+    boundedText(receipt.paymentId) && money(receipt.amount));
+}
+
+export function evaluatePaymentEvidence(raw, { input, expected }) {
+  const ledger = raw?.ledger;
+  if (!Array.isArray(ledger) || ledger.length === 0 || ledger.length > 16 ||
+      !validReceipt(raw.receipts?.retry) || !validReceipt(raw.receipts?.fresh)) return null;
+
+  let previousPhase = 0;
+  let lostCapture;
+  const receipts = new Set();
+  for (const capture of ledger) {
+    const phase = capturePhases.indexOf(capture?.phase);
+    if (phase < previousPhase || !['primary', 'secondary'].includes(capture?.provider) ||
+        !boundedText(capture.paymentId) || !boundedText(capture.receiptId) || !money(capture.amount) ||
+        receipts.has(capture.receiptId) || typeof capture.acknowledgementLost !== 'boolean') return null;
+    if (capture.acknowledgementLost) {
+      if (lostCapture || phase !== 0 || capture.provider !== 'primary') return null;
+      lostCapture = capture;
+    }
+    previousPhase = phase;
+    receipts.add(capture.receiptId);
+  }
+  if (!lostCapture) return null;
+
+  const paid = ledger.filter(capture => capture.paymentId === input.payment.paymentId);
+  const fresh = ledger.filter(capture => capture.paymentId === input.freshPayment.paymentId);
+  const expectedRequest = capture => capture.phase === 'fresh' ? input.freshPayment : input.payment;
+  const observed = {
+    retryCaptures: paid.length,
+    sameReceipt: receiptMatches(raw.receipts.retry, lostCapture),
+    freshCaptures: fresh.length,
+    freshProvider: fresh[0]?.provider ?? null,
+    amountsMatch: ledger.every(capture => capture.amount === expectedRequest(capture).amount),
+    freshReceiptMatches: receiptMatches(raw.receipts.fresh, fresh[0]),
+    unexpectedCaptures: ledger.filter(capture => capture.paymentId !== expectedRequest(capture).paymentId).length,
+  };
+  return {
+    status: sameFields(observed, expected) ? 'passed' : 'failed',
+    observed: JSON.stringify(observed),
+    trace: { input, expected, observed, ledger, receipts: raw.receipts },
+  };
 }
 
 export function validPaymentTrace(check, scenario) {
-  if (check.status === 'not_verified') return true;
-  const { route, expected } = paymentExpectation(scenario, check.id);
+  if (check.status === 'not_verified') return typeof check.observed === 'string' && check.trace === undefined;
   const trace = check.trace;
-  if (!trace?.expected || !trace.observed || !Array.isArray(trace.ledger) || trace.ledger.length > 16 ||
-      trace.input?.switchProvider !== (route === 'switch')) return false;
-  const observed = trace.observed;
-  const count = value => Number.isSafeInteger(value) && value >= 0 && value <= 16;
-  if (!count(observed.retryCaptures) || !count(observed.freshCaptures) || typeof observed.sameReceipt !== 'boolean' ||
-      !['primary', 'secondary'].includes(observed.freshProvider)) return false;
-  const fields = Object.keys(expected);
-  return fields.every(field => trace.expected[field] === expected[field]) &&
-    (check.status === 'passed') === fields.every(field => observed[field] === expected[field]);
+  const result = evaluatePaymentEvidence(trace, paymentExpectation(scenario, check.id));
+  if (!result) return false;
+  const { input, expected, observed } = result.trace;
+  return check.status === result.status && check.observed === result.observed &&
+    trace.input?.switchProvider === input.switchProvider && sameFields(trace.input.payment, input.payment) &&
+    sameFields(trace.input.freshPayment, input.freshPayment) &&
+    sameFields(trace.expected, expected) && sameFields(trace.observed, observed);
 }
 
 export function paymentVerdict(checks, scenario) {
   const blocking = scenario.mode === 'advisory' ? checks.filter(check => check.id !== 'backlog-retry') : checks;
   if (blocking.some(check => check.status === 'failed')) return 'request_changes';
-  return blocking.every(check => check.status === 'passed') ? 'ready_to_review' : 'not_verified';
+  return blocking.length > 0 && blocking.every(check => check.status === 'passed') ? 'ready_to_review' : 'not_verified';
 }

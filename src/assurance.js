@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { contractWithJiraLinks } from './jira-links.js';
 import { catalog } from '../contracts/catalog.js';
-import { digest, PAYMENT_CHECKS, PAYMENT_PACK, parsePullUrl, parseScenario, paymentVerdict, validPaymentTrace, validPull } from '../contracts/scenario.js';
+import { digest, PAYMENT_CHECKS, PAYMENT_PACK, parsePullUrl, parseScenario, paymentVerdict, sha256, validPaymentTrace, validPull } from '../contracts/scenario.js';
 
 export class DomainError extends Error {
   constructor(code) {
@@ -26,6 +26,13 @@ function opaqueId(value) {
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
 }
 
+function canonicalDigest(input) {
+  return sha256(JSON.stringify(input, (_, value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]));
+  }));
+}
+
 function sourceDigest(issue) {
   return hash([issue.id, issue.summary, issue.description]);
 }
@@ -48,7 +55,8 @@ export function createAssurance({ store, jira, enqueue, resolvePull, now = Date.
     const backlog = approved.backlog_issue_key ? await issueFor(approved.backlog_issue_key) : undefined;
     if (approved.source_kind === 'github_pr') {
       const current = parseScenario(backlog?.description);
-      return sourceDigest(issue) !== approved.issue_digest || current.scenario_digest !== approved.scenario_digest;
+      return approved.check_pack_version !== PAYMENT_PACK || sourceDigest(issue) !== approved.issue_digest ||
+        current.scenario_digest !== approved.scenario_digest;
     }
     return sourceDigest(issue) !== approved.issue_digest ||
       (backlog ? sourceDigest(backlog) : null) !== approved.backlog_digest;
@@ -210,7 +218,8 @@ export function createAssurance({ store, jira, enqueue, resolvePull, now = Date.
     assert(record && record.installation_id === issue.installation_id, 'not_found');
     const active = await store.get(policyKey(issue));
     const sourceStale = await isStale(issue, record.contract);
-    let stale = sourceStale || active?.version !== record.contract_version;
+    const outdatedPack = Boolean(record.pull) && record.check_pack_version !== PAYMENT_PACK;
+    let stale = sourceStale || outdatedPack || active?.version !== record.contract_version;
     let freshnessUnavailable = false;
     if (record.pull && !stale) {
       try {
@@ -227,8 +236,14 @@ export function createAssurance({ store, jira, enqueue, resolvePull, now = Date.
     const issue = await issueFor(issue_key);
     const { record, stale, freshnessUnavailable } = await approvedRun(issue, run_id);
     const persisted = await store.get(finalKey(run_id));
-    const terminal = persisted ?? (now() >= record.deadline_ms
+    const outdatedPaymentPack = record.pull && record.check_pack_version !== PAYMENT_PACK;
+    let terminal = persisted ?? (now() >= record.deadline_ms
       ? { status: 'timed_out', error: 'timeout' } : null);
+    if (record.pull && !outdatedPaymentPack && terminal?.status === 'completed' &&
+        (!matchesReport(record, { run_id, attempt_id: record.attempt_id, report: terminal.report }) ||
+          terminal.evidence_digest !== canonicalDigest(terminal.report))) {
+      terminal = { status: 'failed', error: 'mismatched_evidence' };
+    }
     const verdict = record.pull
       ? stale ? 'stale' : freshnessUnavailable || terminal?.status !== 'completed'
         ? 'not_verified' : paymentVerdict(terminal.report.checks, record.scenario)
@@ -245,7 +260,7 @@ export function createAssurance({ store, jira, enqueue, resolvePull, now = Date.
       error: terminal?.error ?? null,
       stale,
       decision: await store.get(decisionKey(run_id)) ?? null,
-      evidence_status: terminal?.status === 'completed' ? 'available' : 'not_verified',
+      evidence_status: terminal?.status === 'completed' && !outdatedPaymentPack ? 'available' : 'not_verified',
     };
   }
 
@@ -315,8 +330,8 @@ function matchesReport(run, result) {
     report.check_pack_version !== run.check_pack_version ||
     Buffer.byteLength(JSON.stringify(report)) > 64 * 1024) return false;
   if (run.pull) {
-    if (report.source_digest !== run.source_digest || report.scenario_digest !== run.scenario_digest ||
-        digest(report.pull ?? null) !== digest(run.pull) || report.candidate_sha !== run.candidate_sha ||
+    if (run.check_pack_version !== PAYMENT_PACK || report.source_digest !== run.source_digest || report.scenario_digest !== run.scenario_digest ||
+        canonicalDigest(report.pull ?? null) !== canonicalDigest(run.pull) || report.candidate_sha !== run.candidate_sha ||
         report.fixture_id !== run.fixture_id || typeof report.runner_version !== 'string' ||
         !checksAreValid(report.checks) || report.checks.length !== Object.keys(PAYMENT_CHECKS).length) return false;
     for (const [id, criterion] of Object.entries(PAYMENT_CHECKS)) {
@@ -367,7 +382,7 @@ export function createConsumer({ store, remote, now = Date.now, wait, onError = 
         if (now() >= run.deadline_ms) break;
         if (result.status === 'completed') {
           const terminal = matchesReport(run, result)
-            ? { status: 'completed', report: result.report, ...(run.pull ? { evidence_digest: digest(result.report) } : {}) }
+            ? { status: 'completed', report: result.report, ...(run.pull ? { evidence_digest: canonicalDigest(result.report) } : {}) }
             : { status: 'failed', error: 'mismatched_evidence' };
           await store.create(terminalKey, terminal);
           return;

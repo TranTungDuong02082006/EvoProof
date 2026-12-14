@@ -200,3 +200,12 @@ test('a verified PR head exposes the server verdict and permits a recorded appro
   await page.getByRole('button', { name: 'Record decision' }).click();
   await expect(page.getByText('Decision recorded for this run.')).toBeVisible();
 });
+
+test('a single capture with the wrong amount blocks approval and exposes the amount mismatch', async ({ page }) => {
+  await page.goto('/?mock=1&view=passport&scenario=pull-amount');
+  const verdict = page.getByRole('status', { name: 'Review verdict' });
+  await expect(verdict).toContainText('Request changes');
+  await expect(verdict).toContainText('Requested 2500, captured 2501.');
+  await expect(verdict).not.toContainText('different receipt');
+  await expect(page.getByRole('radio', { name: /^Approve/ })).toBeDisabled();
+});

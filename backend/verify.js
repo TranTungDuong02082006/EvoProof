@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { CHECK_PACK_VERSION, CRITERIA, FIXTURE_ID, revisionBySha } from './catalog.js';
 
-import { PAYMENT_CHECKS, PAYMENT_FILE, PAYMENT_PACK, paymentExpectation, validScenario } from '../contracts/scenario.js';
+import { PAYMENT_CHECKS, PAYMENT_FILE, PAYMENT_PACK, evaluatePaymentEvidence, paymentExpectation, validScenario } from '../contracts/scenario.js';
 
 const exec = promisify(execFile);
 export function probeCommand(directory, probe, payment) {
   if (payment) return { file: fileURLToPath(new URL('./payment-probe.mjs', import.meta.url)),
-    args: ['verify-payment', directory, payment.route, JSON.stringify(payment.expected)] };
+    args: ['verify-payment', directory, JSON.stringify(payment.input)] };
   return { file: fileURLToPath(new URL('./probes.js', import.meta.url)), args: [directory, probe] };
 }
 const guard = '    if (previous !== undefined) return previous; // evoproof:idempotency';
@@ -69,8 +69,9 @@ export function createVerifier({ runProbe = localProbe, timeoutMs = 4000, onProb
     return async function probe(revision, name, mutated = false, payment) {
       const started = Date.now();
       try {
-        const result = await withSnapshot(revision, mutated, directory =>
+        const raw = await withSnapshot(revision, mutated, directory =>
           runProbe({ directory, probe: name, timeoutMs, payment }));
+        const result = payment ? evaluatePaymentEvidence(raw, payment) : raw;
         if (!['passed', 'failed'].includes(result?.status) || typeof result.observed !== 'string') {
           return unavailable('Probe returned unsupported output');
         }

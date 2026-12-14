@@ -2,6 +2,14 @@
 
 **Ngày chạy** 14/12/2026 · **Repo thử** Billing Lab của team · **Phạm vi** Kiểm nguồn GitHub thật và chạy Remote HTTP, queue, disk store và verifier cục bộ. Adapter Jira dùng dữ liệu ADF thử. Đây là phép thử chức năng có đối chứng, chưa phải pilot người dùng hoặc bản phát hành độc lập. [PR nháp Billing Lab #1](https://github.com/TranTungDuong02082006/EvoProof-Billing-Lab/pull/1)
 
+## Phiên bản bằng chứng
+
+Các lượt trong bảng bên dưới chạy trên pack `payment-evolution-v1`. Pack `payment-evolution-v2` giữ các lượt v1 trong lịch sử và yêu cầu lead xác nhận lại contract trước khi tạo lượt mới. Lượt v1 không thể được dùng để ghi quyết định mới. Khi nâng bản, deploy Forge và Remote dùng cùng pack version, sau đó mở contract trong Jira, xem preview, duyệt lại và kiểm head hiện tại.
+
+Probe v2 ghi phase, capture mất acknowledgement và snapshot của hai receipt thực trả. Runner tính kết quả từ ledger và receipt. Forge tính lại từ cùng dữ liệu, sau đó đối chiếu verdict và digest trước khi cho review. Ca thu sai số tiền với một capture ghi nhận `request_changes`. Report thiếu hoặc mâu thuẫn với quan sát trả `mismatched_evidence` và không mở approve.
+
+Khi kiểm lại bằng pack v2, snapshot H1 lưu từ GitHub vẫn cho pass khi giữ provider và fail với 2 capture khi đổi provider. Head H2 hiện tại trên cùng PR pass với 1 capture và ghi được review receipt, run `7fd1e02b-870c-6812-503d-1059a74897a6`. Lượt này dùng Jira adapter và verifier local. Kiểm thử hồi quy chặn 11 biến thể report lỗi, và xác nhận yêu cầu 2.500 bị thu 2.501 dẫn tới `request_changes`. Artifact tái kiểm nằm ở `.evoproof/payment-v2-pr-reaudit.json` trong worktree.
+
 ## Kết quả
 
 | Ca đã khóa trước | Head GitHub | Hiện tại | Backlog đã duyệt | Kết quả |
