@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "family": "billing",
+  "split": "demo",
+  "permission": {
+    "owner": "EvoProof project",
+    "scope": "local project development and verification"
+  },
+  "provenance": {
+    "sourceCommit": "f445cbb0a0a5e5e148b9b44d2f05d2cc81155276",
+    "kind": "constructed"
+  },
+  "checkPackDigest": "sha256:8ad2df5a365b73a2e40abb3ca2ba56fa30160a968ced327bf05a18ce980849be",
+  "profileDigest": "sha256:c982bde84727c8b1342714bad05d34864005e7f9aae6af44a945175571ee126e",
+  "lockfileDigest": "sha256:7d0d8c74aafb63d31345bdd07391191c79a3578b76bd8e8b40d0ccb20b38c49e",
+  "seedDigest": "sha256:4312e153236ae71c7c9c047e77342b8a6ea78f7bdb915d9857062e551b5b5eed",
+  "oracleDigest": "sha256:6b556d9a7b2cc4b3473710830e42e01691ece85c9a41185e778a46841b9e69fa",
+  "contractDigest": "sha256:51d5becc25093391b6f344432805a1abb4f853368e3f76d97c23ae178a4e65a8",
+  "scenarioDigest": "sha256:4873057ce5f5940becd815c6a99e24e1ed1f48a9de1c021115bd1649e65fbdb6",
+  "revisions": {
+    "baseline": {
+      "commit": "8a832182966e2e08f7176ebbd1a394ce7f3777ee",
+      "sourceDigest": "sha256:dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a",
+      "backendDigest": "dafa741c815cbddff5a711b5bf4af973ea59462db3323714080833ae073b896a"
+    },
+    "weak": {
+      "commit": "27b9c3d4a2d15e8dd6846e08430398fd742f5b7f",
+      "sourceDigest": "sha256:d2c02c31560ce557a59d90961f411865cdc7258fc6e13a8dad1852c1435d9b73",
+      "backendDigest": "d2c02c31560ce557a59d90961f411865cdc7258fc6e13a8dad1852c1435d9b73"
+    },
+    "fixed": {
+      "commit": "e7fe24d0bd947b592b45bfdd2436cd35ea2500f3",
+      "sourceDigest": "sha256:f1d9d5934c977dd49d74b7f10175f06de34a113690b17e8c3e0becb7ed086514",
+      "backendDigest": "f1d9d5934c977dd49d74b7f10175f06de34a113690b17e8c3e0becb7ed086514"
+    },
+    "alternate": {
+      "commit": "f0ef02570630886acc46d6ac83d500feba236cf7",
+      "sourceDigest": "sha256:828ad7204c063035c4471e2a2cd5d41009f54b2fdbf2bcde6f743fa3ecdefea1",
+      "backendDigest": "828ad7204c063035c4471e2a2cd5d41009f54b2fdbf2bcde6f743fa3ecdefea1"
+    },
+    "direct-trial": {
+      "commit": "0c3ee4b817f90999dc9c92d9991826fceca3a897",
+      "sourceDigest": "sha256:b17d61b9096f0573497fd9d9ad9c167ea27252141eedcc41ccf37252a9dd4994",
+      "backendDigest": "b17d61b9096f0573497fd9d9ad9c167ea27252141eedcc41ccf37252a9dd4994"
+    },
+    "adapter-trial": {
+      "commit": "0eb87fa523803e592ffe2f683805e936c88abea5",
+      "sourceDigest": "sha256:5796cf16a941074966019926c3ecb533d4611e5870f5ec4d2fb300db20fb6c9d",
+      "backendDigest": "5796cf16a941074966019926c3ecb533d4611e5870f5ec4d2fb300db20fb6c9d"
+    },
+    "broken": {
+      "commit": "c3572d049aebace1e912239d8bc7c0e157002483",
+      "sourceDigest": "sha256:ebe2bdd48879f722e494c9e1fd1ef8b351d4432bb19cfac34db6cc6d0575e073",
+      "backendDigest": null
+    },
+    "mutant": {
+      "commit": "ed6cf30008efa6fa69e4935cefb24866d3fefc75",
+      "sourceDigest": "sha256:f24ca967dd291e42958825614eb73ea8a084bd70185a5278cc203a09c4e3e65b",
+      "backendDigest": null
+    },
+    "unresolved": {
+      "commit": "3da92f2649fb30de24b2ceb73eeded5e39908039",
+      "sourceDigest": "sha256:58196be8ff71c73a89a2132992bb2b3201237ecde4e4ff1e483a097d08332f92",
+      "backendDigest": null
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "fixture": "billing",
+  "criteria": [
+    {"id":"billing-idempotency","required":true,"expectedPayments":1},
+    {"id":"billing-domain-boundary","required":true,"domain":"billing.ts","forbidden":"infrastructure.ts"},
+    {"id":"billing-second-provider","required":false,"region":"secondary"}
+  ]
+}

@@ -1,0 +1,1 @@
+{"assignment_id": "private-assignment", "outcome": "completed", "model": "model-v1", "budget": {"seconds": 120, "tokens": 1000, "tool_calls": 8}, "selected_submission_id": "picked", "duration_seconds": 49, "registration_wait_seconds": 3, "verifier_wait_seconds": 0, "tokens": 100, "tool_calls": 1, "cost": 0.2, "transcript": "SECRET_MARKER"}

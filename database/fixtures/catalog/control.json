@@ -1,0 +1,10 @@
+{
+  "control": {
+    "revision": "baseline",
+    "probe": "billing",
+    "input": {
+      "key": "first",
+      "amount": 25
+    }
+  }
+}

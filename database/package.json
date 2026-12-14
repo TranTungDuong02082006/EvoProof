@@ -1,0 +1,24 @@
+{
+  "name": "evoproof-data",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "node --experimental-strip-types packages/persistence/src/postgres/cli.ts",
+    "fixture:verify": "node --disable-warning=ExperimentalWarning --experimental-strip-types fixtures/src/cli.ts",
+    "fixture:pin": "node --disable-warning=ExperimentalWarning --experimental-strip-types fixtures/src/pin.ts"
+  },
+  "dependencies": {
+    "json-canonicalize": "3.0.1",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/pg": "8.23.1",
+    "embedded-postgres": "18.7.0-beta.19",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

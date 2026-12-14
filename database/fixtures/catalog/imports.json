@@ -1,0 +1,10 @@
+{
+  "forbidden-import": {
+    "revision": "weak",
+    "probe": "boundary"
+  },
+  "unresolved-import": {
+    "revision": "unresolved",
+    "probe": "boundary"
+  }
+}
