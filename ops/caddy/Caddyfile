@@ -1,0 +1,31 @@
+# EvoProof public endpoint. Installed to /etc/caddy/Caddyfile by
+# ops/scripts/provision-runner-host.sh. EVO_REMOTE_HOST comes from
+# /etc/caddy/evoproof.env (e.g. runner.example.com or 203-0-113-10.sslip.io).
+
+{$EVO_REMOTE_HOST} {
+	encode gzip
+
+	# Only the Remote interface from proposal-production.md §4 is public.
+	@remote path /healthz /v1/jobs /v1/jobs/*
+	handle @remote {
+		request_body {
+			max_size 32KB   # server.js rejects bodies over 16 KB
+		}
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle {
+		respond "not found" 404
+	}
+
+	log {
+		output file /var/log/caddy/evoproof-access.log
+		# Never log the Forge Invocation Token.
+		format filter {
+			wrap json
+			fields {
+				request>headers>Authorization delete
+			}
+		}
+	}
+}

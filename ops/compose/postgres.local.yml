@@ -1,0 +1,27 @@
+# Optional local PostgreSQL 18 for rehearsing `npm run db:migrate` from the
+# database branch. Its own tests do not need this (they start embedded-postgres).
+#
+#   docker compose -f ops/compose/postgres.local.yml up -d
+#   DATABASE_URL=postgres://evoproof:evoproof@127.0.0.1:5433/evoproof npm run db:migrate
+#   docker compose -f ops/compose/postgres.local.yml down -v
+#
+# Local throwaway credentials only. Never reuse them on the runner host.
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: evoproof
+      POSTGRES_PASSWORD: evoproof
+      POSTGRES_DB: evoproof
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evoproof -d evoproof"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - evoproof-pg:/var/lib/postgresql
+
+volumes:
+  evoproof-pg:
