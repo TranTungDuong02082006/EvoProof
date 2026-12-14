@@ -6,7 +6,7 @@
 	encode gzip
 
 	# Only the Remote interface from proposal-production.md §4 is public.
-	@remote path /healthz /v1/jobs /v1/jobs/*
+	@remote path /healthz /v1/pull /v1/jobs /v1/jobs/*
 	handle @remote {
 		request_body {
 			max_size 32KB   # server.js rejects bodies over 16 KB

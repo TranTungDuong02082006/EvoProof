@@ -3,8 +3,9 @@
 #
 #   ops/scripts/smoke-remote.sh https://runner.example.com
 #
-# Expectations come from contracts/backend.md and backend/server.js on ai-backend:
+# Expectations come from backend/server.js and the Caddy public route allowlist:
 #   GET  /healthz                 -> 200
+#   POST /v1/pull     (no token)  -> 401 unauthenticated
 #   POST /v1/jobs     (no token)  -> 401 unauthenticated
 #   GET  /v1/jobs/<64 hex> (no token) -> 401 unauthenticated
 #   GET  /other path              -> 404 (Caddy only exposes the remote interface)
@@ -32,6 +33,7 @@ check() { # name expected_status method path [body]
 [[ "$URL" == https://* ]] || echo "WARN  $URL is not HTTPS; Forge Remote requires HTTPS"
 
 check "health"                   200 GET  /healthz
+check "pull without token"       401 POST /v1/pull '{}'
 check "submit without token"     401 POST /v1/jobs '{}'
 FAKE_JOB=0000000000000000000000000000000000000000000000000000000000000000  # route needs 64 hex chars
 check "status without token"     401 GET  "/v1/jobs/$FAKE_JOB"
