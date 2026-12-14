@@ -198,7 +198,9 @@ export function createAssurance({ store, jira, enqueue, resolvePull, now = Date.
     await store.create(key, record);
     const run = await store.get(key);
     const { run_id, attempt_id } = run;
-    assert(Object.entries(scope).every(([name, value]) => hash(run[name]) === hash(value)), 'request_conflict');
+    const sameScope = Object.entries(scope).every(([name, value]) =>
+      Object.hasOwn(run, name) && canonicalDigest(run[name]) === canonicalDigest(value));
+    assert(sameScope, 'request_conflict');
     const terminal = await store.get(finalKey(run_id));
     if (!terminal && now() >= run.deadline_ms) {
       await store.create(finalKey(run_id), { status: 'timed_out', error: 'timeout' });

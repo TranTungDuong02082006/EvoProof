@@ -255,3 +255,23 @@ test('a historical payment v1 verdict remains viewable and requires reapproval a
   assert.equal(current.check_pack_version, 'payment-evolution-v2');
   assert.equal(current.verdict, 'ready_to_review');
 });
+
+test('reordered Forge storage fields preserve PR scope and request idempotency', async t => {
+  const github = await githubFixture();
+  github.advance();
+  const proof = await openProof({ url, repositoryId, fetcher: github.fetcher });
+  t.after(() => proof.close());
+  const contract = await proof.approve('switch');
+  const read = proof.store.get;
+  const reorder = object => Object.fromEntries(Object.entries(object).reverse());
+  proof.store.get = async key => {
+    const value = await read(key);
+    if (!key.startsWith('issue:') || !key.includes(':run:') || !value?.pull) return value;
+    return { ...value, pull: reorder(value.pull), scenario: reorder(value.scenario) };
+  };
+  const first = await proof.verify(contract, 'cloud-storage-retry', h2);
+  const second = await proof.verify(contract, 'cloud-storage-retry', h2);
+  assert.equal(first.run.verdict, 'ready_to_review');
+  assert.equal(second.run.run_id, first.run.run_id);
+  assert.equal(second.run.evidence_digest, first.run.evidence_digest);
+});
