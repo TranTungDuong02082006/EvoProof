@@ -23,13 +23,14 @@ modules:
         issue_key: { title: Jira issue, type: string, required: true, description: Jira issue key }
     - key: request_assessment
       name: Request assessment
-      description: Request independent verification for a supported revision of a Jira issue.
+      description: Verify the linked pull request head or an explicit catalog revision for a Jira issue.
       actionVerb: TRIGGER
       function: request-run
       inputs:
         issue_key: { title: Jira issue, type: string, required: true, description: Jira issue key }
-        base_sha: { title: Base SHA, type: string, required: true, description: Approved base revision hash }
-        candidate_sha: { title: Candidate SHA, type: string, required: true, description: Approved candidate revision hash }
+        base_sha: { title: Base SHA, type: string, required: false, description: Base hash for legacy catalog runs }
+        candidate_sha: { title: Candidate SHA, type: string, required: false, description: Candidate hash for legacy catalog runs }
+        expected_head_sha: { title: Expected PR head, type: string, required: false, description: If supplied the current GitHub head must match }
         contract_version: { title: Contract version, type: string, required: true, description: Approved engineering contract version }
         request_id: { title: Request ID, type: string, required: false, description: Stable ID for retries or a fresh ID for an explicit rerun }
     - key: get_assessment
@@ -76,6 +77,10 @@ permissions:
 
 app:
   id: ari:cloud:ecosystem::app/ee035763-9705-4459-809a-e60f642b753d
+  rovo:
+    tag: evoproof
+    description: Read Jira contracts and inspect reproducible verification of a linked pull request.
+    keywords: [jira, pull-request, patch-verification]
   runtime:
     name: nodejs24.x
 

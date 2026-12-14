@@ -172,6 +172,26 @@ function EvolutionForm({ client, context, onOpen, onContract, onStale }: Props) 
   </section>;
 }
 
+function PullVerdict({ run }: { run: Assessment }) {
+  const failure = assessmentReport(run)?.checks.find(check => check.status === 'failed');
+  const trace = failure?.trace;
+  return <section className={`notice ${run.verdict === 'ready_to_review' ? '' : 'warning'}`} aria-label="Review verdict" role="status">
+    <strong>{run.verdict === 'request_changes' ? 'Request changes' : run.verdict === 'ready_to_review' ?
+      'Ready for review' : run.verdict === 'stale' ? 'Stale evidence' : 'Not verified'}</strong>
+    {run.verdict === 'request_changes' && trace && <p>{failure?.id === 'backlog-retry' ? 'The backlog scenario failed.' :
+      'The current retry requirement failed.'} Expected {String(trace.expected.retryCaptures)} capture, observed {String(trace.observed.retryCaptures)}.
+      {trace.observed.sameReceipt !== trace.expected.sameReceipt && ' The retry returned a different receipt.'}</p>}
+    {run.verdict === 'request_changes' && trace && <details><summary>Observed payment ledger</summary><pre>{JSON.stringify(trace.ledger, null, 2)}</pre></details>}
+    {run.verdict === 'ready_to_review' && run.scenario?.mode === 'advisory' && failure &&
+      <p>The advisory backlog check failed. Review the evidence before approving.</p>}
+    {run.freshness_unavailable && <p>GitHub head could not be confirmed. Refresh before recording a decision.</p>}
+    <p><a href={run.pull!.url} target="_blank" rel="noreferrer">Open PR #{run.pull!.pr_number}</a>
+      {run.source_url && <> · <a href={run.source_url} target="_blank" rel="noreferrer">Backlog source</a></>}</p>
+    <CopyValue value={run.candidate_sha} label="Verified PR head" />
+    {run.evidence_digest && <CopyValue value={run.evidence_digest} label="Evidence digest" />}
+  </section>;
+}
+
 export function AssuranceWorkspace(props: Props) {
   const { client, context, view, runId, onOpen, onView, onStale } = props;
   const { run, error, loading, refresh } = useAssessment(client, context.issue_key, view === 'history' || view === 'contract' ? null : runId);
@@ -183,11 +203,12 @@ export function AssuranceWorkspace(props: Props) {
   useEffect(() => { setRerunError(''); setUncertainRerun(false); pendingRerun.current = null; setNewEvolution(false); }, [runId]);
 
   async function rerun() {
-    if (!run || run.stale || rerunning) return;
+    if (!run || (run.stale && !run.pull) || context.stale || rerunning) return;
     setRerunning(true); setRerunError('');
     const stress = stressReport(run);
-    const input: RunInput = { issue_key: run.issue_key, base_sha: run.base_sha, candidate_sha: run.candidate_sha,
-      contract_version: run.contract_version, request_id: crypto.randomUUID(), type: run.type,
+    const input: RunInput = { issue_key: run.issue_key,
+      ...(run.pull ? {} : { base_sha: run.base_sha, candidate_sha: run.candidate_sha }),
+      contract_version: run.pull ? context.contract?.version ?? run.contract_version : run.contract_version, request_id: crypto.randomUUID(), type: run.type,
       ...(stress ? { trial_shas: stress.trials.map(t => t.revision_sha) as [string, string] } : {}) };
     if (!pendingRerun.current || pendingRerun.current.source !== run.run_id) pendingRerun.current = { source: run.run_id, input };
     try { const receipt = await client.request(pendingRerun.current.input); setUncertainRerun(false); onOpen(receipt.run_id, run.type); }
@@ -198,6 +219,11 @@ export function AssuranceWorkspace(props: Props) {
   if (view === 'contract') return null;
   if (view === 'history') return <HistoryPanel {...props} />;
   const evolution = view === 'evolution';
+  if (evolution && context.contract?.pull) return <section className="card">
+    <h2>Backlog verification runs with your pull request</h2>
+    <p>The approved Jira scenario is checked alongside current behavior whenever you verify the latest commit.</p>
+    <button onClick={() => onView('contract')}>Verify a pull request</button>
+  </section>;
   return <>
     {evolution && (newEvolution || !runId || (run && run.type !== 'stress')) && <EvolutionForm {...props} />}
     {error && <div role="alert" className="notice error"><p>{error}</p><button className="secondary" onClick={refresh}>Retry assessment</button><button className="text-button" onClick={() => onView('history')}>Open history</button></div>}
@@ -207,8 +233,8 @@ export function AssuranceWorkspace(props: Props) {
     {run && (!evolution || (run.type === 'stress' && !newEvolution)) && <>
       <section className="card passport-card" aria-label="Selected verification run"><PanelHeader eyebrow={run.type === 'stress' ? 'Evolution evidence' : 'Engineering assurance'} title={run.type === 'stress' ? 'Evolution report' : 'Verification Passport'} icon={<FileCheck2 size={21} />}>
         <button className="icon-button" disabled={loading || rerunning} onClick={refresh} aria-label="Refresh assessment"><RefreshCw size={17} className={loading ? 'spin' : ''} /></button>
-      </PanelHeader><RunProgress run={run} />
-        {(run.stale || context.stale) && <p className="notice warning">Stale evidence: the source or approved contract changed. This report is retained for history.<button className="text-button" onClick={() => onView('contract')}>Review current contract<ArrowRight size={14} /></button></p>}
+      </PanelHeader>{run.pull && !isPending(run.status) ? <PullVerdict run={run} /> : <RunProgress run={run} />}
+        {(run.stale || context.stale) && <p className="notice warning">{run.pull ? 'Stale evidence: the PR head or the approved Jira scenario changed.' : 'Stale evidence: the source or approved contract changed. This report is retained for history.'}<button className="text-button" onClick={() => onView('contract')}>Review current contract<ArrowRight size={14} /></button></p>}
         <RunIdentity run={run} context={context} />
         {assessmentReport(run) && <div className="check-totals" aria-label="Check outcomes">{(['passed', 'failed', 'not_verified'] as const).map(status =>
           <div key={status}><strong>{assessmentReport(run)!.checks.filter(check => check.status === status).length}</strong><StatusBadge status={status} /></div>)}</div>}
@@ -216,11 +242,11 @@ export function AssuranceWorkspace(props: Props) {
         {!isPending(run.status) && !run.report && <p className="notice warning"><strong>Not verified.</strong> {run.status === 'timed_out' ? 'The execution deadline was reached.' : 'No verified report is available.'} You can request another run.{run.error && <span className="error-code">Reason: {run.error}</span>}</p>}
         <div className="form-footer"><button className="text-button" onClick={() => onView('history')}><History size={15} />All verification runs</button>
           {run.type === 'stress' && !stressReport(run) ? <button className="secondary" disabled={isPending(run.status)} onClick={() => { setNewEvolution(true); onView('evolution'); }}>Choose trials again</button> :
-            <button className="secondary" disabled={run.stale || context.stale || isPending(run.status) || rerunning || loading} onClick={() => void rerun()}>
-              <RotateCcw size={15} className={rerunning ? 'spin' : ''} />{uncertainRerun ? 'Retry rerun request' : 'Run again'}</button>}</div>
+            <button className="secondary" disabled={(run.stale && !run.pull) || context.stale || isPending(run.status) || rerunning || loading} onClick={() => void rerun()}>
+              <RotateCcw size={15} className={rerunning ? 'spin' : ''} />{uncertainRerun ? 'Retry rerun request' : run.pull ? 'Verify latest PR commit' : 'Run again'}</button>}</div>
         {rerunError && <p role="alert" className="notice error">{rerunError}</p>}
       </section>
-      {assessmentReport(run) && <CheckGroups checks={assessmentReport(run)!.checks} />}
+      {assessmentReport(run) && (run.pull ? <EvidenceList checks={assessmentReport(run)!.checks} /> : <CheckGroups checks={assessmentReport(run)!.checks} />)}
       {stressReport(run) && <section className="card" aria-label="Evolution comparison"><PanelHeader eyebrow="One requirement · two approaches" title="Trial comparison" icon={<GitCompareArrows size={21} />} />
         <p className="section-description">Support a second payment provider while keeping the default route working.</p>
         <p className={`notice ${stressReport(run)!.outcome === 'inconclusive' ? 'warning' : ''}`}>

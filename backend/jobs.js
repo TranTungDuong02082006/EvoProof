@@ -3,6 +3,8 @@ import { link, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CHECK_PACK_VERSION, FIXTURE_ID, revisionBySha } from './catalog.js';
 
+import { PAYMENT_PACK, scenarioDigest, validPull, validScenario } from '../contracts/scenario.js';
+
 export class RequestError extends Error {
   constructor(status, code) {
     super(code);
@@ -19,7 +21,20 @@ export function validateWork(input) {
       !/^[0-9a-f-]{36}$/.test(input.attempt_id) ||
       !/^[A-Z][A-Z0-9_]*-\d+$/.test(input.issue_key) ||
       !/^[a-f0-9]{64}$/.test(input.contract_version) ||
-      input.fixture_id !== FIXTURE_ID || input.check_pack_version !== CHECK_PACK_VERSION) {
+      !['catalog', 'github_pr'].includes(input.source_kind ?? 'catalog')) {
+    throw new RequestError(400, 'invalid_input');
+  }
+  if (input.source_kind === 'github_pr') {
+    const { run_id, attempt_id, issue_key, type, fixture_id, base_sha, candidate_sha, contract_version,
+      check_pack_version, deadline_ms, pull, scenario, scenario_digest, source_digest } = input;
+    if (type !== 'assessment' || fixture_id !== 'github-payment' || check_pack_version !== PAYMENT_PACK ||
+        !validPull(pull, true) || base_sha !== pull.base_sha || candidate_sha !== pull.head_sha ||
+        !validScenario(scenario) || scenarioDigest(scenario) !== scenario_digest ||
+        !/^[a-f0-9]{64}$/.test(source_digest)) throw new RequestError(422, 'invalid_scope');
+    return { run_id, attempt_id, issue_key, type, fixture_id, base_sha, candidate_sha, contract_version,
+      check_pack_version, deadline_ms, pull, scenario, scenario_digest, source_digest, source_kind: 'github_pr' };
+  }
+  if (input.fixture_id !== FIXTURE_ID || input.check_pack_version !== CHECK_PACK_VERSION) {
     throw new RequestError(400, 'invalid_input');
   }
   if (!revisionBySha(input.base_sha) || !revisionBySha(input.candidate_sha)) {
@@ -104,7 +119,7 @@ export function createJobService({ store, verifier, runnerVersion, onError = con
           try {
             const report = job.input.type === 'stress'
               ? await verifier.stress(job.input)
-              : await verifier.verify(job.input);
+              : await verifier.verify({ ...job.input, installation_id: running.installation });
             terminal = {
               ...running, status: 'completed',
               report: {
@@ -112,7 +127,9 @@ export function createJobService({ store, verifier, runnerVersion, onError = con
                 runner_version: runnerVersion,
               },
             };
-          } catch {
+          } catch (error) {
+            onError('Verification did not finish', { run_id: running.input.run_id,
+              attempt_id: running.input.attempt_id, code: error?.code, name: error?.name });
             terminal = { ...running, status: 'failed', error: 'verification_failed' };
           }
           if (Date.now() >= running.input.deadline_ms) {

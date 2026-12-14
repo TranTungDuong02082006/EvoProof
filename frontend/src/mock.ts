@@ -58,6 +58,26 @@ export function createMockClient(): Client {
     names.forEach((name, i) => { const run = makeRun(name, i + 1); runs.set(run.run_id, run); });
   }
 
+  if (scenario === 'pull-fail' || scenario === 'pull-fixed') {
+    const run = [...runs.values()][3];
+    const failing = scenario === 'pull-fail';
+    const head_sha = (failing ? 'b' : 'c').repeat(40);
+    run.pull = { url: 'https://github.com/example/billing/pull/2', repository: 'example/billing', pr_number: 2,
+      repository_id: 12, base_sha: run.base_sha, head_sha, snapshot_digest: 'd'.repeat(64) };
+    run.verdict = failing ? 'request_changes' : 'ready_to_review';
+    run.source_url = 'https://example.atlassian.net/browse/EVO-102';
+    run.evidence_digest = '9'.repeat(64);
+    run.candidate_sha = head_sha;
+    const report = run.report as AssessmentReport;
+    report.candidate_sha = head_sha;
+    report.checks = [{
+      id: 'backlog-retry', criterion: 'payment-routing-backlog', revision_sha: head_sha,
+      status: failing ? 'failed' : 'passed', observed: failing ? 'Two captures' : 'One capture',
+      trace: { expected: { retryCaptures: 1, sameReceipt: true }, input: { switchProvider: true },
+        observed: { retryCaptures: failing ? 2 : 1, sameReceipt: !failing }, ledger: [] },
+    }];
+  }
+
   async function delay() { await new Promise(resolve => setTimeout(resolve, 220)); }
   function read(run_id: string): Assessment {
     const run = runs.get(run_id);
@@ -90,7 +110,7 @@ export function createMockClient(): Client {
       if (scenario === 'request-stale' || stale || input.contract_version !== contract?.version) throw new ApiError('stale_contract');
       if (scenario === 'request-unavailable') throw new ApiError('unavailable');
       const candidate = catalog.revisions.find(r => r.sha === input.candidate_sha);
-      if (!candidate || !catalog.revisions.some(r => r.sha === input.base_sha)) throw new ApiError('unsupported_revision');
+      if (!input.base_sha || !candidate || !catalog.revisions.some(r => r.sha === input.base_sha)) throw new ApiError('unsupported_revision');
       if (input.type === 'stress' && !contract.backlog_issue_key) throw new ApiError('missing_backlog');
       const existing = requests.get(input.request_id);
       if (existing && existing.input !== JSON.stringify(input)) throw new ApiError('request_conflict');

@@ -183,3 +183,20 @@ test('mobile themes, keyboard disclosure and layout remain usable', async ({ pag
   await page.getByLabel('Appearance').selectOption('light');
   await expect(page.locator('html')).toHaveAttribute('data-evoproof-theme', 'light');
 });
+
+test('a failing PR backlog condition surfaces its counterexample and blocks approval', async ({ page }) => {
+  await page.goto('/?mock=1&view=passport&scenario=pull-fail');
+  const verdict = page.getByRole('status', { name: 'Review verdict' });
+  await expect(verdict).toContainText('Expected 1 capture, observed 2');
+  await expect(verdict).toContainText('different receipt');
+  await expect(verdict.getByRole('link', { name: 'Open PR #2' })).toHaveAttribute('href', 'https://github.com/example/billing/pull/2');
+  await expect(page.getByRole('radio', { name: /^Approve/ })).toBeDisabled();
+});
+
+test('a verified PR head exposes the server verdict and permits a recorded approval', async ({ page }) => {
+  await page.goto('/?mock=1&view=passport&scenario=pull-fixed');
+  await expect(page.getByRole('status', { name: 'Review verdict' })).toContainText('Ready for review');
+  await page.getByRole('radio', { name: /^Approve/ }).check();
+  await page.getByRole('button', { name: 'Record decision' }).click();
+  await expect(page.getByText('Decision recorded for this run.')).toBeVisible();
+});

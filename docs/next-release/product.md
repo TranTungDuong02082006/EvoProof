@@ -2,7 +2,7 @@
 
 **Ngày chốt** 14/12/2026 · **Baseline** `7e8a39d` · **Trạng thái** Sẵn sàng bắt đầu với các giả định về quyền repo và môi trường phát hành cần kiểm tra ở G0.
 
-Xem [review bản hiện tại](baseline-review.md) và [kế hoạch triển khai](implementation-plan.md).
+Xem [review bản hiện tại](baseline-review.md), [kế hoạch triển khai](implementation-plan.md) và [bằng chứng PR thật](pr-proof.md).
 
 ## Quyết định sản phẩm
 
@@ -62,7 +62,7 @@ flowchart LR
   Forge --> History["Forge KVS · Contract, Passport, quyết định"]
 ```
 
-**1. Jira → điều kiện.** V1 đọc một block acceptance chuẩn từ Jira ADF với parser giới hạn. Dự kiến các khóa `Scenario`, `Provider at retry`, `Max captures`, `Same receipt`, `Fresh payment provider`. Họ kịch bản `capture-ack-lost` cho phép `keep` hoặc `switch`, đặt limit một capture, giữ receipt và đối chiếu provider của giao dịch mới theo chính sách. Luồng approve cho lead xem trích đoạn do parser rút từ nguồn, các trường canonical, nguồn issue ID và đường dẫn, lý do parse lỗi và tính bắt buộc. Thiếu, lặp hoặc mâu thuẫn trường được đưa về trạng thái cần bổ sung. Phiên bản mang digest của dữ liệu nguồn semantic đã duyệt, digest của scenario, pack và policy, cùng người duyệt, thời điểm. Không lưu toàn bộ ADF nếu trích đoạn đủ để kiểm. Khi refresh/ghi quyết định, kiểm lại quyền và digest trường nguồn. Kịch bản mới ngoài schema đi qua extension của check pack sau khi có oracle.
+**1. Jira → điều kiện.** V1 đọc một block acceptance chuẩn từ Jira ADF với parser giới hạn. Dự kiến các khóa `Scenario`, `Provider at retry`, `Max captures`, `Same receipt`, `Fresh payment provider`. Họ kịch bản `capture-ack-lost` cho phép `keep` hoặc `switch`, đặt limit một capture, giữ receipt và đối chiếu provider của giao dịch mới theo chính sách. Trường Mode mặc định là required và lead có thể duyệt advisory. Luồng approve cho lead xem trích đoạn do parser rút từ nguồn, các trường canonical, nguồn issue ID và đường dẫn, lý do parse lỗi và tính bắt buộc. Thiếu, lặp hoặc mâu thuẫn trường được đưa về trạng thái cần bổ sung. Phiên bản mang digest của dữ liệu nguồn semantic đã duyệt, digest của scenario, pack và policy, cùng người duyệt, thời điểm. Không lưu toàn bộ ADF nếu trích đoạn đủ để kiểm. Khi refresh/ghi quyết định, kiểm lại quyền và digest trường nguồn. Kịch bản mới ngoài schema đi qua extension của check pack sau khi có oracle.
 
 **2. PR → bytes đã ràng buộc.** V1 nhận URL GitHub hoặc owner/repo/PR number khi setup. Server kiểm allowlist repository ID theo từng installation và quyền cài đặt, chỉ nhận PR mở cùng repo, trong đường dẫn hỗ trợ. Dùng GitHub Pulls API đọc base, head và repository ID, tải chỉ file cho phép tại đúng SHA và xác minh Git object ID với bytes trước khi chạy. Hạn chế dung lượng, số file, đường dẫn đặc biệt và source kiểu symlink/submodule. Request từ UI hoặc MCP dùng binding trên Jira và `expected_head_sha` như điều kiện lạc quan. Hash fixture 64 ký tự v1 là định danh nội dung khác với commit SHA GitHub 40 ký tự, cần `source_kind` phân biệt. Mọi lần ghi quyết định kiểm lại head và contract ngay trước ghi, trả timestamp quan sát. Review receipt chỉ gắn head được quan sát, luôn đọc lại head khi dùng receipt làm trạng thái hiện hành. Không bật cơ chế auto-merge. [GitHub Pulls API](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request)
 

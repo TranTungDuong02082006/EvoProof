@@ -58,6 +58,7 @@ const jira = {
 const queue = new Queue({ key: 'evoproof-assessment' });
 const service = createAssurance({
   store, jira,
+  resolvePull: (url, snapshot) => remoteRequest('/v1/pull', { url, snapshot }),
   enqueue: body => queue.push({ body, concurrency: { key: body.run_id, limit: 1 } }),
 });
 
@@ -66,7 +67,12 @@ async function remoteRequest(path, input) {
     path, method: input ? 'POST' : 'GET',
     ...(input ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) } : {}),
   });
-  if (!response.ok) throw new DomainError('remote_unavailable');
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    const expected = ['repository_denied', 'pull_unavailable', 'source_mismatch', 'unsupported_pull',
+      'invalid_pull_url', 'unsupported_revision'];
+    throw new DomainError(expected.includes(data?.error) ? data.error : 'remote_unavailable');
+  }
   return response.json();
 }
 
@@ -88,6 +94,7 @@ async function respond(operation, input) {
 
 export const resolveJira = makeResolver({
   context: ({ payload }) => respond(service.context, payload),
+  previewContract: ({ payload }) => respond(service.previewContract, payload),
   approveContract: ({ payload }) => respond(service.approveContract, payload),
   request: ({ payload }) => respond(service.request, payload),
   assessment: ({ payload }) => respond(service.assessment, payload),
@@ -99,6 +106,7 @@ export const getEngineeringContext = (payload = {}) => respond(service.context, 
 export const requestAssessment = (payload = {}) => respond(service.request, {
   issue_key: payload.issue_key, contract_version: payload.contract_version,
   base_sha: payload.base_sha, candidate_sha: payload.candidate_sha, request_id: payload.request_id,
+  expected_head_sha: payload.expected_head_sha,
 });
 export const getAssessment = (payload = {}) => respond(service.assessment, {
   issue_key: payload.issue_key, run_id: payload.run_id,

@@ -5,6 +5,7 @@ import { createJobService, createDiskStore, RequestError } from './jobs.js';
 import { createForgeAuthenticator } from './forge-token.js';
 import { createSandboxProbe } from './sandbox.js';
 import { createVerifier } from './verify.js';
+import { createPullSource, PullError } from './pull-source.js';
 
 async function readJson(request) {
   if (request.headers['content-type']?.split(';')[0] !== 'application/json') {
@@ -24,7 +25,7 @@ async function readJson(request) {
   }
 }
 
-export function createRemoteServer({ authenticate, jobs, onError = console.error }) {
+export function createRemoteServer({ authenticate, jobs, pullSource, onError = console.error }) {
   return createServer({ requestTimeout: 10_000, headersTimeout: 5_000 }, async (request, response) => {
     function send(status, payload) {
       response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -33,6 +34,11 @@ export function createRemoteServer({ authenticate, jobs, onError = console.error
     try {
       if (request.method === 'GET' && request.url === '/healthz') return send(200, { status: 'ok' });
       const match = /^\/v1\/jobs\/([a-f0-9]{64})(\/result)?$/.exec(request.url);
+      if (request.method === 'POST' && request.url === '/v1/pull' && pullSource) {
+        const installation = await authenticate(request.headers.authorization);
+        const body = await readJson(request);
+        return send(200, await pullSource.resolve(installation, body?.url, body?.snapshot === true));
+      }
       if (request.method === 'POST' && request.url === '/v1/jobs') {
         const installation = await authenticate(request.headers.authorization);
         const body = await readJson(request);
@@ -44,7 +50,7 @@ export function createRemoteServer({ authenticate, jobs, onError = console.error
       }
       return send(404, { error: 'not_found' });
     } catch (error) {
-      if (error instanceof RequestError) return send(error.status, { error: error.code });
+      if (error instanceof RequestError || error instanceof PullError) return send(error.status, { error: error.code });
       onError('Remote operation failed', { code: error.code });
       return send(500, { error: 'unavailable' });
     } finally {
@@ -57,13 +63,18 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const appId = process.env.EVO_FORGE_APP_ID;
   const image = process.env.EVO_VERIFIER_IMAGE;
   const authenticate = createForgeAuthenticator(appId);
+  const pullSource = createPullSource({
+    repositories: JSON.parse(process.env.EVO_GITHUB_REPOSITORIES ?? '{}'), token: process.env.EVO_GITHUB_TOKEN,
+    onUpstreamError: detail => console.error('GitHub read failed', detail),
+  });
   const verifier = createVerifier({
+    pullSource,
     runProbe: createSandboxProbe(image), timeoutMs: 12_000,
     onProbeError: event => console.error(JSON.stringify(event)),
   });
   const store = createDiskStore(resolve(process.env.EVO_JOB_DIR ?? '.evoproof/jobs'));
   const jobs = createJobService({ store, verifier, runnerVersion: image });
-  createRemoteServer({ authenticate, jobs }).listen(Number(process.env.PORT ?? 8080), () => {
+  createRemoteServer({ authenticate, jobs, pullSource }).listen(Number(process.env.PORT ?? 8080), () => {
     console.info('EvoProof remote listening');
   });
 }

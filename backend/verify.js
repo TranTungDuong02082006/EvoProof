@@ -6,8 +6,14 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { CHECK_PACK_VERSION, CRITERIA, FIXTURE_ID, revisionBySha } from './catalog.js';
 
+import { PAYMENT_CHECKS, PAYMENT_FILE, PAYMENT_PACK, paymentExpectation, validScenario } from '../contracts/scenario.js';
+
 const exec = promisify(execFile);
-const probeFile = fileURLToPath(new URL('./probes.js', import.meta.url));
+export function probeCommand(directory, probe, payment) {
+  if (payment) return { file: fileURLToPath(new URL('./payment-probe.mjs', import.meta.url)),
+    args: ['verify-payment', directory, payment.route, JSON.stringify(payment.expected)] };
+  return { file: fileURLToPath(new URL('./probes.js', import.meta.url)), args: [directory, probe] };
+}
 const guard = '    if (previous !== undefined) return previous; // evoproof:idempotency';
 const unavailable = observed => ({ status: 'not_verified', observed });
 
@@ -25,8 +31,9 @@ async function withSnapshot(revision, mutate, callback) {
   }
 }
 
-export async function localProbe({ directory, probe, timeoutMs }) {
-  const { stdout } = await exec(process.execPath, [probeFile, directory, probe],
+export async function localProbe({ directory, probe, timeoutMs, payment }) {
+  const { file, args } = probeCommand(directory, probe, payment);
+  const { stdout } = await exec(process.execPath, [file, ...args],
     { timeout: timeoutMs, maxBuffer: 8192, cwd: directory, env: {} });
   return JSON.parse(stdout);
 }
@@ -57,13 +64,13 @@ function probeStderr(stderr) {
     .slice(0, 2048) || null;
 }
 
-export function createVerifier({ runProbe = localProbe, timeoutMs = 4000, onProbeError } = {}) {
+export function createVerifier({ runProbe = localProbe, timeoutMs = 4000, onProbeError, pullSource } = {}) {
   function probeFor({ run_id = null, attempt_id = null }) {
-    return async function probe(revision, name, mutated = false) {
+    return async function probe(revision, name, mutated = false, payment) {
       const started = Date.now();
       try {
         const result = await withSnapshot(revision, mutated, directory =>
-          runProbe({ directory, probe: name, timeoutMs }));
+          runProbe({ directory, probe: name, timeoutMs, payment }));
         if (!['passed', 'failed'].includes(result?.status) || typeof result.observed !== 'string') {
           return unavailable('Probe returned unsupported output');
         }
@@ -88,7 +95,23 @@ export function createVerifier({ runProbe = localProbe, timeoutMs = 4000, onProb
     return { id, criterion, revision_sha: revision.sha, ...result, ...extra };
   }
 
+  async function verifyPayment(input) {
+    if (!pullSource || !validScenario(input.scenario)) throw new Error('Unsupported payment scenario');
+    const source = await pullSource.load(input.installation_id, input.pull);
+    const revision = { sha: input.candidate_sha, files: { [PAYMENT_FILE]: source } };
+    const probe = probeFor(input);
+    const checks = [];
+    for (const [id, criterion] of Object.entries(PAYMENT_CHECKS)) {
+      const result = await probe(revision, id, false, paymentExpectation(input.scenario, id));
+      checks.push(evidence(id, criterion, revision, result, { kind: 'behavior', file: PAYMENT_FILE }));
+    }
+    return { fixture_id: 'github-payment', base_sha: input.base_sha, candidate_sha: input.candidate_sha,
+      contract_version: input.contract_version, check_pack_version: PAYMENT_PACK, source_digest: input.source_digest,
+      scenario_digest: input.scenario_digest, pull: input.pull, checks };
+  }
+
   async function verify(input) {
+    if (input.source_kind === 'github_pr') return verifyPayment(input);
     const { fixture_id, base_sha, candidate_sha, contract_version } = input;
     const probe = probeFor(input);
     const base = revisionBySha(base_sha);

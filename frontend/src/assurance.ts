@@ -7,6 +7,7 @@ export const assessmentReport = (run: Assessment): AssessmentReport | null =>
 export const stressReport = (run: Assessment): StressReport | null =>
   run.type === 'stress' && run.report && 'trials' in run.report ? run.report : null;
 export const canApprove = (run: Assessment) => {
+  if (run.pull) return !run.stale && run.verdict === 'ready_to_review';
   const report = assessmentReport(run);
   return !run.stale && run.status === 'completed' && Boolean(report?.checks.length) &&
     report!.checks.every(check => check.status === 'passed');
@@ -15,6 +16,7 @@ export const canApprove = (run: Assessment) => {
 export const checkTitle = (check: Evidence) => ({
   'baseline-suite': 'Base test suite', 'candidate-suite': 'Candidate test suite',
   idempotency: 'Retry idempotency', mutation: 'Test effectiveness', boundary: 'Architecture boundary',
+  'current-retry': 'Current payment retry', 'backlog-retry': 'Backlog payment retry',
   'baseline-behavior': 'Existing behavior', 'backlog-acceptance': 'Second provider support',
 }[check.id] ?? check.id);
 
@@ -42,6 +44,13 @@ export function assertRunScope(run: Assessment, issue: string, runId: string): A
 }
 
 const messages: Record<string, string> = {
+  invalid_pull_url: 'Enter a GitHub pull request URL and a distinct backlog issue.',
+  repository_denied: 'This Jira installation cannot run checks on that repository.',
+  pull_unavailable: 'EvoProof could not verify the current GitHub head. Refresh and try again.',
+  unsupported_pull: 'Use an open pull request from a branch in the connected repository.',
+  unsupported_scenario: 'This Jira description does not specify a supported payment retry scenario.',
+  source_mismatch: 'The source snapshot did not match the approved revision.',
+  stale_head: 'The pull request or approved Jira requirement changed. Verify the latest head before recording a decision.',
   denied: 'Your Jira permissions do not allow this action. Ask your project administrator for access.',
   stale_contract: 'The source or contract changed. Refresh the contract and confirm its current sources before continuing.',
   unsupported_revision: 'This revision is no longer supported. Refresh and choose from the current catalog.',

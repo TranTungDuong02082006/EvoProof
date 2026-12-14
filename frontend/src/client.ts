@@ -29,8 +29,9 @@ export async function createClient(): Promise<Client> {
       return key;
     },
     context: issue_key => call('context', { issue_key }),
-    approve: (issue_key, backlog_issue_key) => call('approveContract', {
-      issue_key, confirmed: true, ...(backlog_issue_key ? { backlog_issue_key } : {}),
+    preview: (issue_key, backlog_issue_key, pull_url) => call('previewContract', { issue_key, backlog_issue_key, pull_url }),
+    approve: (issue_key, backlog_issue_key, pull) => call('approveContract', {
+      issue_key, confirmed: true, ...(backlog_issue_key ? { backlog_issue_key } : {}), ...pull,
     }),
     request: input => call('request', { ...input }),
     assessment: (issue_key, run_id) => call('assessment', { issue_key, run_id }),

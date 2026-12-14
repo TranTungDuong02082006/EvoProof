@@ -1,3 +1,18 @@
+export interface PullBinding { url: string; repository: string; pr_number: number }
+export interface PullTarget extends PullBinding {
+  repository_id: number;
+  base_sha: string;
+  head_sha: string;
+  snapshot_digest: string;
+}
+export interface ScenarioPreview {
+  status: 'ready' | 'unsupported_scenario';
+  source_url: string;
+  scenario_digest?: string;
+  excerpt?: string;
+}
+export type Verdict = 'ready_to_review' | 'request_changes' | 'not_verified' | 'stale';
+
 export interface Contract {
   version: string;
   issue_key: string;
@@ -6,6 +21,9 @@ export interface Contract {
   criteria: { id: string; source_url: string; statement: string }[];
   approved_by: string;
   approved_at: string;
+  pull?: PullBinding;
+  excerpt?: string;
+  check_pack_version?: string;
 }
 
 export interface EngineeringContext {
@@ -26,13 +44,15 @@ export interface Receipt {
   attempt_id: string;
   issue_url: string;
   status: string;
+  pull?: PullTarget;
 }
 
 export interface RunInput {
   issue_key: string;
   contract_version: string;
-  base_sha: string;
-  candidate_sha: string;
+  base_sha?: string;
+  candidate_sha?: string;
+  expected_head_sha?: string;
   request_id: string;
   type?: 'assessment' | 'stress';
   trial_shas?: [string, string];
@@ -60,6 +80,8 @@ export interface Evidence extends ProbeResult {
   mutated_suite?: ProbeResult;
   command?: string;
   output?: string;
+  trace?: { expected: Record<string, unknown>; observed: Record<string, unknown>;
+    input: Record<string, unknown>; ledger: Record<string, unknown>[] };
 }
 
 export interface ReportScope {
@@ -109,6 +131,12 @@ export interface Assessment {
   stale: boolean;
   decision: ReviewDecision | null;
   evidence_status: 'available' | 'not_verified';
+  pull?: PullTarget;
+  verdict?: Verdict;
+  scenario?: { mode?: 'advisory' };
+  source_url?: string;
+  evidence_digest?: string | null;
+  freshness_unavailable?: boolean;
 }
 
 export type HistoryItem = Pick<Assessment, 'run_id' | 'type' | 'candidate_sha' | 'contract_version' | 'created_at' | 'stale' | 'status'>;
@@ -117,7 +145,8 @@ export interface HistoryPage { items: HistoryItem[]; cursor: string | null }
 export interface Client {
   issueKey(): Promise<string>;
   context(issue_key: string): Promise<EngineeringContext>;
-  approve(issue_key: string, backlog_issue_key?: string): Promise<Contract>;
+  preview?(issue_key: string, backlog_issue_key: string, pull_url: string): Promise<ScenarioPreview>;
+  approve(issue_key: string, backlog_issue_key?: string, pull?: { pull_url: string; scenario_digest: string }): Promise<Contract>;
   request(input: RunInput): Promise<Receipt>;
   assessment(issue_key: string, run_id: string): Promise<Assessment>;
   history(issue_key: string, cursor?: string): Promise<HistoryPage>;

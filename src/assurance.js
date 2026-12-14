@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { contractWithJiraLinks } from './jira-links.js';
 import { catalog } from '../contracts/catalog.js';
+import { digest, PAYMENT_CHECKS, PAYMENT_PACK, parsePullUrl, parseScenario, paymentVerdict, validPaymentTrace, validPull } from '../contracts/scenario.js';
 
 export class DomainError extends Error {
   constructor(code) {
@@ -29,7 +30,7 @@ function sourceDigest(issue) {
   return hash([issue.id, issue.summary, issue.description]);
 }
 
-export function createAssurance({ store, jira, enqueue, now = Date.now, runBudgetMs = 150_000 }) {
+export function createAssurance({ store, jira, enqueue, resolvePull, now = Date.now, runBudgetMs = 150_000 }) {
   const issueScope = issue => `issue:${hash([issue.installation_id, issue.id])}`;
   const policyKey = issue => `${issueScope(issue)}:active-contract`;
   const requestKey = (issue, runId) => `${issueScope(issue)}:run:${runId}`;
@@ -45,6 +46,10 @@ export function createAssurance({ store, jira, enqueue, now = Date.now, runBudge
   async function isStale(issue, approved) {
     if (!approved) return false;
     const backlog = approved.backlog_issue_key ? await issueFor(approved.backlog_issue_key) : undefined;
+    if (approved.source_kind === 'github_pr') {
+      const current = parseScenario(backlog?.description);
+      return sourceDigest(issue) !== approved.issue_digest || current.scenario_digest !== approved.scenario_digest;
+    }
     return sourceDigest(issue) !== approved.issue_digest ||
       (backlog ? sourceDigest(backlog) : null) !== approved.backlog_digest;
   }
@@ -59,7 +64,23 @@ export function createAssurance({ store, jira, enqueue, now = Date.now, runBudge
     };
   }
 
-  async function approveContract({ issue_key, backlog_issue_key, confirmed }) {
+  async function previewContract({ issue_key, backlog_issue_key, pull_url }) {
+    const issue = await issueFor(issue_key);
+    await jira.reviewer(issue, 'ADMINISTER_PROJECTS');
+    const backlog = await issueFor(backlog_issue_key);
+    const pull = parsePullUrl(pull_url);
+    assert(pull && backlog.id !== issue.id, 'invalid_pull_url');
+    return { ...parseScenario(backlog.description), source_url: backlog.url, pull_url: pull.url };
+  }
+
+  async function pullFor(url, includeSnapshot = false) {
+    assert(resolvePull, 'pull_unavailable');
+    const target = await resolvePull(url, includeSnapshot);
+    assert(validPull(target, includeSnapshot) && target.url === url, 'source_mismatch');
+    return target;
+  }
+
+  async function approveContract({ issue_key, backlog_issue_key, confirmed, pull_url, scenario_digest }) {
     assert(confirmed === true);
     const issue = await issueFor(issue_key);
     const reviewer = await jira.reviewer(issue, 'ADMINISTER_PROJECTS');
@@ -67,6 +88,28 @@ export function createAssurance({ store, jira, enqueue, now = Date.now, runBudge
     assert(!backlog || backlog.id !== issue.id);
     assert(issue.description != null && (!backlog || backlog.description != null), 'missing_source');
     const issuer = sourceDigest(issue);
+    if (pull_url !== undefined || (await store.get(policyKey(issue)))?.source_kind === 'github_pr') {
+      const binding = parsePullUrl(pull_url);
+      assert(binding && backlog, 'invalid_pull_url');
+      const parsed = parseScenario(backlog.description);
+      assert(parsed.status === 'ready', 'unsupported_scenario');
+      assert(parsed.scenario_digest === scenario_digest, 'stale_contract');
+      const pull = await pullFor(binding.url);
+      const source_digest = digest([issue.id, issuer, backlog.id, parsed.scenario_digest, binding.url, pull.repository_id]);
+      const version = digest([source_digest, PAYMENT_PACK, PAYMENT_CHECKS]);
+      const approved = {
+        source_kind: 'github_pr', version, source_digest, issue_key: issue.key, issue_url: issue.url,
+        issue_digest: issuer, backlog_issue_key: backlog.key, backlog_issue_url: backlog.url,
+        scenario: parsed.scenario, scenario_digest, excerpt: parsed.excerpt, pull: binding, repository_id: pull.repository_id,
+        check_pack_version: PAYMENT_PACK,
+        criteria: [
+          { id: PAYMENT_CHECKS['current-retry'], source_url: issue.url, statement: 'A retried payment keeps its receipt and captures only once.' },
+          { id: PAYMENT_CHECKS['backlog-retry'], source_url: backlog.url, statement: parsed.excerpt },
+        ],
+        approved_by: reviewer, approved_at: utc(now()),
+      };
+      return saveContract(issue, approved);
+    }
     const backlogDigest = backlog ? sourceDigest(backlog) : null;
     const version = hash([issuer, backlogDigest, catalog.check_pack_version]);
     const approved = {
@@ -85,7 +128,11 @@ export function createAssurance({ store, jira, enqueue, now = Date.now, runBudge
       ],
       approved_by: reviewer, approved_at: utc(now()),
     };
-    const key = `${issueScope(issue)}:contract:${version}`;
+    return saveContract(issue, approved);
+  }
+
+  async function saveContract(issue, approved) {
+    const key = `${issueScope(issue)}:contract:${approved.version}`;
     await store.create(key, approved);
     const snapshot = await store.get(key);
     await store.put(policyKey(issue), snapshot);
@@ -93,14 +140,25 @@ export function createAssurance({ store, jira, enqueue, now = Date.now, runBudge
   }
 
   async function request(input) {
-    const { issue_key, contract_version, base_sha, candidate_sha, request_id } = input;
+    const { issue_key, contract_version, request_id, expected_head_sha } = input;
+    let { base_sha, candidate_sha } = input;
     const type = input.type ?? 'assessment';
     const issue = await issueFor(issue_key);
     assert(typeof contract_version === 'string' && /^[a-f0-9]{64}$/.test(contract_version));
     assert(['assessment', 'stress'].includes(type));
     const approved = await store.get(policyKey(issue));
     assert(approved?.version === contract_version && !(await isStale(issue, approved)), 'stale_contract');
-    assert(revisions.has(base_sha) && revisions.has(candidate_sha), 'unsupported_revision');
+    let pull;
+    if (approved.source_kind === 'github_pr') {
+      assert(type === 'assessment' && base_sha === undefined && candidate_sha === undefined);
+      pull = await pullFor(approved.pull.url, true);
+      assert(pull.repository_id === approved.repository_id, 'source_mismatch');
+      assert(expected_head_sha === undefined || expected_head_sha === pull.head_sha, 'stale_head');
+      base_sha = pull.base_sha;
+      candidate_sha = pull.head_sha;
+    } else {
+      assert(revisions.has(base_sha) && revisions.has(candidate_sha), 'unsupported_revision');
+    }
     const trials = input.trial_shas;
     if (type === 'stress') {
       assert(approved.backlog_issue_key, 'missing_backlog');
@@ -115,6 +173,9 @@ export function createAssurance({ store, jira, enqueue, now = Date.now, runBudge
       issue_key: issue.key, type, fixture_id: catalog.fixture_id, base_sha, candidate_sha,
       contract_version, check_pack_version: catalog.check_pack_version,
       ...(type === 'stress' ? { trial_shas: trials } : {}),
+      ...(pull ? { source_kind: 'github_pr', fixture_id: 'github-payment', check_pack_version: PAYMENT_PACK,
+        pull, scenario: approved.scenario, scenario_digest: approved.scenario_digest,
+        source_digest: approved.source_digest } : {}),
     };
     const identity = request_id === undefined ? ['scope', scope] : ['request', request_id];
     const runId = opaqueId([issue.installation_id, issue.id, identity]);
@@ -138,7 +199,7 @@ export function createAssurance({ store, jira, enqueue, now = Date.now, runBudge
       await store.put(`run:${run_id}:dispatched`, true);
     }
     return {
-      run_id, attempt_id, issue_url: issue.url,
+      run_id, attempt_id, issue_url: issue.url, ...(pull ? { pull } : {}),
       status: (await store.get(finalKey(run_id)))?.status ?? await store.get(runningKey(run_id)) ?? 'queued',
     };
   }
@@ -149,16 +210,32 @@ export function createAssurance({ store, jira, enqueue, now = Date.now, runBudge
     assert(record && record.installation_id === issue.installation_id, 'not_found');
     const active = await store.get(policyKey(issue));
     const sourceStale = await isStale(issue, record.contract);
-    return { record, stale: sourceStale || active?.version !== record.contract_version };
+    let stale = sourceStale || active?.version !== record.contract_version;
+    let freshnessUnavailable = false;
+    if (record.pull && !stale) {
+      try {
+        const target = await pullFor(record.pull.url);
+        stale = ['repository_id', 'base_sha', 'head_sha'].some(field => target[field] !== record.pull[field]);
+      } catch {
+        freshnessUnavailable = true;
+      }
+    }
+    return { record, stale, freshnessUnavailable };
   }
 
   async function assessment({ issue_key, run_id }) {
     const issue = await issueFor(issue_key);
-    const { record, stale } = await approvedRun(issue, run_id);
+    const { record, stale, freshnessUnavailable } = await approvedRun(issue, run_id);
     const persisted = await store.get(finalKey(run_id));
     const terminal = persisted ?? (now() >= record.deadline_ms
       ? { status: 'timed_out', error: 'timeout' } : null);
+    const verdict = record.pull
+      ? stale ? 'stale' : freshnessUnavailable || terminal?.status !== 'completed'
+        ? 'not_verified' : paymentVerdict(terminal.report.checks, record.scenario)
+      : undefined;
     return {
+      ...(record.pull ? { pull: record.pull, scenario: record.scenario, verdict, freshness_unavailable: freshnessUnavailable,
+        source_url: record.contract.backlog_issue_url, evidence_digest: terminal?.evidence_digest ?? null } : {}),
       run_id, issue_key: record.issue_key, issue_url: issue.url, attempt_id: record.attempt_id,
       type: record.type, base_sha: record.base_sha, candidate_sha: record.candidate_sha,
       contract_version: record.contract_version, check_pack_version: record.check_pack_version,
@@ -198,9 +275,12 @@ export function createAssurance({ store, jira, enqueue, now = Date.now, runBudge
     const issue = await issueFor(issue_key);
     const reviewer = await jira.reviewer(issue, 'EDIT_ISSUES');
     const run = await assessment({ issue_key, run_id });
-    assert(!run.stale, 'stale_contract');
+    assert(!run.stale, run.pull ? 'stale_head' : 'stale_contract');
+    assert(!run.freshness_unavailable, 'pull_unavailable');
     assert(['completed', 'failed', 'timed_out'].includes(run.status), 'run_pending');
-    if (decision === 'approve') {
+    if (decision === 'approve' && run.pull) {
+      assert(run.verdict === 'ready_to_review', run.verdict === 'request_changes' ? 'checks_failed' : 'not_verified');
+    } else if (decision === 'approve') {
       assert(run.type === 'assessment' && run.status === 'completed', 'not_verified');
       assert(run.report.checks.every(check => check.status !== 'not_verified'), 'not_verified');
       assert(run.report.checks.every(check => check.status === 'passed'), 'checks_failed');
@@ -209,11 +289,19 @@ export function createAssurance({ store, jira, enqueue, now = Date.now, runBudge
       reviewer, decision, rationale, candidate_sha: run.candidate_sha,
       contract_version: run.contract_version, recorded_at: utc(now()),
     };
+    if (run.pull) {
+      value.evidence_digest = run.evidence_digest;
+      const key = `${decisionKey(run_id)}:${digest([reviewer, decision, rationale, run.evidence_digest])}`;
+      await store.create(key, value);
+      const receipt = await store.get(key);
+      await store.put(decisionKey(run_id), receipt);
+      return receipt;
+    }
     await store.put(decisionKey(run_id), value);
     return value;
   }
 
-  return { context, approveContract, request, assessment, history, review };
+  return { context, previewContract, approveContract, request, assessment, history, review };
 }
 
 function matchesReport(run, result) {
@@ -226,6 +314,18 @@ function matchesReport(run, result) {
     report.base_sha !== run.base_sha || report.contract_version !== run.contract_version ||
     report.check_pack_version !== run.check_pack_version ||
     Buffer.byteLength(JSON.stringify(report)) > 64 * 1024) return false;
+  if (run.pull) {
+    if (report.source_digest !== run.source_digest || report.scenario_digest !== run.scenario_digest ||
+        digest(report.pull ?? null) !== digest(run.pull) || report.candidate_sha !== run.candidate_sha ||
+        report.fixture_id !== run.fixture_id || typeof report.runner_version !== 'string' ||
+        !checksAreValid(report.checks) || report.checks.length !== Object.keys(PAYMENT_CHECKS).length) return false;
+    for (const [id, criterion] of Object.entries(PAYMENT_CHECKS)) {
+      const check = report.checks.find(item => item.id === id);
+      if (check?.criterion !== criterion || check.revision_sha !== run.candidate_sha ||
+          !validPaymentTrace(check, run.scenario)) return false;
+    }
+    return true;
+  }
   if (run.type === 'stress') {
     return Array.isArray(report.trials) && report.trials.length === 2 &&
       report.trials.every((trial, index) =>
@@ -248,10 +348,12 @@ export function createConsumer({ store, remote, now = Date.now, wait, onError = 
           const {
             run_id, attempt_id, issue_key, type, fixture_id, base_sha,
             candidate_sha, contract_version, check_pack_version, installation_id, trial_shas, deadline_ms,
+            source_kind, pull, scenario, scenario_digest, source_digest,
           } = run;
           const receipt = await remote.submit({
             run_id, attempt_id, issue_key, type, fixture_id, base_sha,
             candidate_sha, contract_version, check_pack_version, installation_id, trial_shas, deadline_ms,
+            ...(source_kind ? { source_kind, pull, scenario, scenario_digest, source_digest } : {}),
           });
           if (!/^[a-f0-9]{64}$/.test(receipt.job_id) ||
               receipt.run_id !== run_id || receipt.attempt_id !== attempt_id) {
@@ -265,7 +367,7 @@ export function createConsumer({ store, remote, now = Date.now, wait, onError = 
         if (now() >= run.deadline_ms) break;
         if (result.status === 'completed') {
           const terminal = matchesReport(run, result)
-            ? { status: 'completed', report: result.report }
+            ? { status: 'completed', report: result.report, ...(run.pull ? { evidence_digest: digest(result.report) } : {}) }
             : { status: 'failed', error: 'mismatched_evidence' };
           await store.create(terminalKey, terminal);
           return;

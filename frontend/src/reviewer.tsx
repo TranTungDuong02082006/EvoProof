@@ -19,7 +19,7 @@ export function ReviewerPanel({ run, client, onSaved, onStale, refreshing }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
-  const locked = busy || refreshing || run.stale || isPending(run.status);
+  const locked = busy || refreshing || run.stale || run.freshness_unavailable || isPending(run.status);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -31,6 +31,7 @@ export function ReviewerPanel({ run, client, onSaved, onStale, refreshing }: {
     } catch (value) {
       setError(errorMessage(value));
       if (value instanceof ApiError && value.code === 'stale_contract') onStale();
+      if (value instanceof ApiError && value.code === 'stale_head') onSaved();
     } finally { setBusy(false); }
   }
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError, createClient, mockMode } from './client';
-import type { Client, EngineeringContext, Receipt, RunInput, WorkspaceView } from './types';
+import type { Client, EngineeringContext, Receipt, RunInput, ScenarioPreview, WorkspaceView } from './types';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import * as Collapsible from '@radix-ui/react-collapsible';
 import { ArrowUpRight, Check, ChevronDown, CircleHelp, FileCheck2, FileText, Fingerprint, GitBranch, GitCompareArrows, Layers, LoaderCircle, LockKeyhole, Play, RefreshCw, ShieldCheck, Unplug } from 'lucide-react';
@@ -35,6 +35,10 @@ function App() {
   const [base, setBase] = useState('');
   const [candidate, setCandidate] = useState('');
   const [confirmed, setConfirmed] = useState(false);
+  const [pullUrl, setPullUrl] = useState('');
+  const [backlog, setBacklog] = useState('');
+  const [scenarioPreview, setScenarioPreview] = useState<ScenarioPreview | null>(null);
+  const [previewing, setPreviewing] = useState(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const receiptHeading = useRef<HTMLHeadingElement>(null);
   const contractHeading = useRef<HTMLHeadingElement>(null);
@@ -72,6 +76,9 @@ function App() {
       const issue = await client.current.issueKey();
       const next = await client.current.context(issue);
       setContext(next);
+      setPullUrl(next.contract?.pull?.url ?? '');
+      setBacklog(next.contract?.backlog_issue_key ?? '');
+      setScenarioPreview(null);
       const revisions = next.catalog.revisions;
       setBase(previous => revisions.some(r => r.sha === previous) ? previous : revisions[0]?.sha ?? '');
       setCandidate(previous => revisions.some(r => r.sha === previous) ? previous : '');
@@ -98,14 +105,41 @@ function App() {
     finally { setBusy(null); }
   }
 
+  async function previewPull(event: React.FormEvent) {
+    event.preventDefault();
+    if (!client.current?.preview || !context || previewing) return;
+    setPreviewing(true);
+    setError('');
+    setScenarioPreview(null);
+    try { setScenarioPreview(await client.current.preview(context.issue_key, backlog.trim(), pullUrl.trim())); }
+    catch (value) { showError(value); }
+    finally { setPreviewing(false); }
+  }
+
+  async function approvePull() {
+    if (!client.current || !context || !scenarioPreview?.scenario_digest || previewing) return;
+    setPreviewing(true);
+    setError('');
+    try {
+      const contract = await client.current.approve(context.issue_key, backlog.trim(), {
+        pull_url: pullUrl.trim(), scenario_digest: scenarioPreview.scenario_digest,
+      });
+      setContext({ ...context, contract, stale: false });
+      setScenarioPreview(null);
+      setReceipt(null);
+      request.current = null;
+    } catch (value) { showError(value); }
+    finally { setPreviewing(false); }
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!client.current || !context?.contract || context.stale || !base || !candidate || busy || receipt) return;
+    if (!client.current || !context?.contract || context.stale || (!context.contract.pull && (!base || !candidate)) || busy || receipt) return;
     setBusy('request');
     setError('');
     // Keep the same identity when retrying an uncertain submission.
     const input = { issue_key: context.issue_key, contract_version: context.contract.version,
-      base_sha: base, candidate_sha: candidate };
+      ...(context.contract.pull ? {} : { base_sha: base, candidate_sha: candidate }) };
     if (!request.current || Object.entries(input).some(([key, value]) =>
       request.current![key as keyof RunInput] !== value)) {
       request.current = { ...input, request_id: crypto.randomUUID() };
@@ -152,10 +186,10 @@ function App() {
             <dt>Contract version</dt><dd><CopyValue value={contract.version} label="Contract version" /></dd>
             <dt>Approved by</dt><dd>{contract.approved_by}</dd>
             <dt>Approved at</dt><dd>{new Date(contract.approved_at).toLocaleString()}</dd>
-            <dt>Check pack</dt><dd>{context.catalog.check_pack_version}</dd>
+            <dt>Check pack</dt><dd>{contract.check_pack_version ?? context.catalog.check_pack_version}</dd>
           </dl></Collapsible.Content></Collapsible.Root>
         </> : <p>Confirm the source Jira issue to create the billing contract covering retry idempotency and the payment-provider import boundary.</p>}
-        {(!contract || context.stale) && <div className="approval">
+        {!contract?.pull && (!contract || context.stale) && <div className="approval">
           <p>{context.stale ? 'The source changed. Review the current Jira issue and any linked backlog issue, then confirm the updated contract.' : 'Review the source Jira issue before approving the contract.'}</p>
           {contract?.backlog_issue_key && <p>Linked backlog issue <strong>{contract.backlog_issue_key}</strong></p>}
           <label className="checkbox"><input type="checkbox" checked={confirmed} disabled={Boolean(busy)} onChange={e => setConfirmed(e.target.checked)} />
@@ -165,7 +199,30 @@ function App() {
           <p className="hint">Requires Jira Administer Projects permission. Ask your project administrator to confirm if you lack access.</p>
         </div>}
       </section>
-      <section id="revisions" className="card revision-card" aria-labelledby="revision-heading">
+      {client.current?.preview && <section className="card contract-card" aria-label="GitHub pull request contract">
+        <h2>Verify a GitHub pull request</h2>
+        {contract?.pull && <p><a href={contract.pull.url} target="_blank" rel="noreferrer">Open linked PR #{contract.pull.pr_number}</a></p>}
+        <form className="approval" onSubmit={previewPull}>
+          <label className="field-label" htmlFor="pull-url">GitHub pull request URL</label>
+          <input id="pull-url" type="url" required value={pullUrl} disabled={previewing}
+            onChange={event => { setPullUrl(event.target.value); setScenarioPreview(null); }} />
+          <label className="field-label" htmlFor="pull-backlog">Backlog Jira issue</label>
+          <input id="pull-backlog" required pattern="[A-Z][A-Z0-9_]{0,39}-[0-9]{1,20}" value={backlog} disabled={previewing}
+            onChange={event => { setBacklog(event.target.value); setScenarioPreview(null); }} />
+          <button type="submit" className="secondary" disabled={previewing}>Preview Jira scenario</button>
+        </form>
+        {scenarioPreview && <div className="approval">
+          <a href={scenarioPreview.source_url} target="_blank" rel="noreferrer">Open backlog source</a>
+          {scenarioPreview.status === 'ready' ? <>
+            <pre>{scenarioPreview.excerpt}</pre>
+            <button type="button" disabled={previewing} onClick={() => void approvePull()}>Approve this scenario</button>
+          </> : <p role="status">Not verified. Add a supported retry scenario to the backlog issue and preview it again.</p>}
+        </div>}
+        {contract?.pull && <form onSubmit={submit}>
+          <button disabled={!ready || Boolean(busy) || Boolean(receipt)}>Verify latest PR commit</button>
+        </form>}
+      </section>}
+      {!contract?.pull && <section id="revisions" className="card revision-card" aria-labelledby="revision-heading">
         <div className="section-head"><div className="section-title"><span className="section-icon"><GitCompareArrows size={21} /></span><div><p className="eyebrow">The comparison</p><h2 id="revision-heading">Choose revisions</h2></div></div>
           <Hint text="The same approved contract and check pack will be used to verify the selected candidate against its base revision."><button type="button" className="icon-button" aria-label="How revision verification works"><CircleHelp size={19} /></button></Hint></div>
         <p className="section-description">Choose the change you want to put to the test.</p>
@@ -188,15 +245,15 @@ function App() {
             <div className="form-footer"><span className="permission-note"><LockKeyhole size={15} />Bound to this contract version</span>
               <button type="submit" disabled={!ready || !base || !candidate || Boolean(busy) || Boolean(receipt)}>{busy === 'request' ? <LoaderCircle size={16} className="spin" /> : receipt ? <Check size={16} /> : <Play size={15} />}{busy === 'request' ? 'Requesting run…' : receipt ? 'Run requested' : 'Request verification'}</button></div>
           </form>}
-      </section>
+      </section>}
       {receipt && <section className="card receipt" role="status"><span className="receipt-icon"><Check size={23} /></span><h2 ref={receiptHeading} tabIndex={-1}>Verification requested</h2>
         <p>Run status <strong>{receipt.status.replaceAll('_', ' ')}</strong>. Keep these identifiers to find this run in the Passport.</p>
         <dl><dt>Run ID</dt><dd><CopyValue value={receipt.run_id} label="Run ID" /></dd><dt>Attempt ID</dt><dd><CopyValue value={receipt.attempt_id} label="Attempt ID" /></dd>
           <dt>Contract version</dt><dd className="hash">{request.current?.contract_version}</dd>
-          <dt>Base revision</dt><dd className="hash">{request.current?.base_sha}</dd>
-          <dt>Candidate revision</dt><dd className="hash">{request.current?.candidate_sha}</dd></dl>
+          <dt>Base revision</dt><dd className="hash">{receipt.pull?.base_sha ?? request.current?.base_sha}</dd>
+          <dt>Candidate revision</dt><dd className="hash">{receipt.pull?.head_sha ?? request.current?.candidate_sha}</dd></dl>
           <div className="empty-actions"><button onClick={() => openRun(receipt.run_id)}>Open Passport<ArrowUpRight size={15} /></button>
-            <button className="secondary" onClick={() => { setReceipt(null); request.current = null; setCandidate(''); }}>Choose another candidate</button></div>
+            <button className="secondary" onClick={() => { setReceipt(null); request.current = null; setCandidate(''); }}>{receipt.pull ? 'Prepare another verification' : 'Choose another candidate'}</button></div>
       </section>}
       </>}
       {client.current && <AssuranceWorkspace client={client.current} context={context} view={view} runId={runId}
@@ -206,9 +263,11 @@ function App() {
         <div className="scope-heading"><ShieldCheck size={21} /><h2>Verification scope</h2></div>
         <p className="scope-description">Current issue and supported verification profile. Each report retains its exact run scope.</p>
         <dl><dt>Source work item</dt><dd><a href={context.issue_url} target="_blank" rel="noreferrer"><FileText size={16} />{context.issue_key}<ArrowUpRight size={14} /></a></dd>
-          <dt>Fixture</dt><dd className="scope-value">{context.catalog.fixture_id}</dd>
-          <dt>Check pack</dt><dd className="scope-value">{context.catalog.check_pack_version}</dd>
-          <dt>Supported revisions</dt><dd>{context.catalog.revisions.length} available</dd></dl>
+          {contract?.pull ? <><dt>Pull request</dt><dd className="scope-value">#{contract.pull.pr_number}</dd>
+            <dt>Check pack</dt><dd className="scope-value">{contract.check_pack_version}</dd></> :
+            <><dt>Fixture</dt><dd className="scope-value">{context.catalog.fixture_id}</dd>
+              <dt>Check pack</dt><dd className="scope-value">{context.catalog.check_pack_version}</dd>
+              <dt>Supported revisions</dt><dd>{context.catalog.revisions.length} available</dd></>}</dl>
         <div className="scope-contract"><p className="eyebrow">Current contract</p><span className={`badge ${ready ? 'green' : 'amber'}`}>{context.stale ? 'Confirmation needed' : contract ? 'Approved' : 'Not confirmed'}</span>
           {contract && <code className="hash">{contract.version.slice(0, 16)}</code>}</div>
         <div className="scope-footer"><Fingerprint size={22} /><p>Every request carries the exact revision hashes and contract version.</p></div>
