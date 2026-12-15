@@ -1,5 +1,7 @@
 # EvoProof frontend design
 
+> This document describes the original screens. Use the [V2.1 integration review](../docs/production-integration-v21/review.md) for the current UI, controls, theme and release checks.
+
 EvoProof gives a Jira reviewer the requirements, executed evidence and revision identity needed to decide whether a change is ready to merge. The interface should help the reviewer identify the evaluated code, understand each finding and record a decision that applies to that run.
 
 dk0z owns the frontend. Dương owns the Forge resolver contract and backend integration. Long Ha reviews evidence presentation and persistence behavior. Mingpham supplies the shared deployment environment. This document describes the implemented Contract, Passport, History and Evolution screens. The [interface system](design-system.md) defines shared tokens, components and interaction rules. The [team task contract](../mvp-task-contracts.md) defines acceptance.

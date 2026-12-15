@@ -1,5 +1,7 @@
 # EvoProof frontend
 
+For the V2.1 integration, start with the [local preview and review checklist](../docs/production-integration-v21/review.md) and [Jira integration notes](../docs/production-integration-v21/jira-compatibility.md). The manifest already specifies the registered app ID. The deployment procedure below is reference material for an authorized release operator only.
+
 The React and TypeScript panel implements Contract, Passport, History and Evolution using the existing `context`, `approveContract`, `request`, `assessment`, `history` and `review` resolvers in `contracts/backend.md`. Authorization remains enforced by Forge. Shared tokens and interaction rules are documented in [design-system.md](design-system.md).
 
 The [frontend design](design.md) covers screen structure, appearance behavior, component choices and integration acceptance.
@@ -39,7 +41,7 @@ The contract and catalog can load through Forge before the runner is operational
 
 ## Change the appearance
 
-Use **Appearance** in the panel header. **Night** selects the dark palette, **Day** selects the light palette, and **Auto** follows Jira's theme or the local system preference. Your selection persists in this browser when storage is available. Theme changes are local interface preferences.
+Production follows Jira through Forge Bridge. In development with `?mock=1`, **Appearance** offers Night, Day and Auto. This local preference has no effect in production.
 
 ## Local development
 
@@ -55,6 +57,6 @@ Preview check evidence is generated from the actual fixture verifier into `src/s
 
 Run `npm run test:ui` for browser workflow checks. Install the test browser once with `npx playwright install chromium`, or set `EVO_BROWSER_PATH` to an existing Chromium executable. The suite uses the local dev server at port 5173 and reuses it when already running. Test artifacts are under the ignored root `.evoproof/ui-results/`. Local preview does not establish hosted Jira acceptance; repeat the flow with real allowed and denied accounts and the deployed runner.
 
-The UI uses Radix Collapsible and Tooltip for accessible disclosure and help, Lucide React for icons, and bundled Inter and IBM Plex Mono fonts. Color tokens follow the active Jira theme through the Forge bridge. The local preview toolbar lets reviewers switch between contract, permission and service states. Contract and run identifiers can be copied directly.
+V2.1 uses native disclosure and dialog controls, Lucide icons and bundled IBM Plex Sans and Mono fonts. Choose local scenarios via URL. The [implementation notes](../docs/production-integration-v21/implementation.md) cover the new components, report mapping and controls.
 
 Provide the user with the local preview before uploading frontend changes to GitHub, as recorded in the repository's `AGENTS.md`.

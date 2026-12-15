@@ -1,5 +1,7 @@
 # EvoProof interface system
 
+> Historical baseline. The [V2.1 implementation](../docs/production-integration-v21/implementation.md) supersedes the earlier palette, typography, layout and component choices below. See [Jira theming](../docs/production-integration-v21/jira-compatibility.md) for production behavior.
+
 This document defines the shared visual and interaction rules for the Jira issue panel. It extends the product flow in [design.md](design.md) and the response contract in [../contracts/backend.md](../contracts/backend.md). The implementation is React 18, TypeScript and Forge Custom UI. Shared components live in `src/ui.tsx` and `src/evidence.tsx`; tokens and layout rules live in `src/style.css`.
 
 ## Principles

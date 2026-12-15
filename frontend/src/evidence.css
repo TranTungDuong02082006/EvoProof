@@ -1,0 +1,720 @@
+.evoproof {
+  background: var(--bg);
+}
+@container (min-width:1181px) {
+  .bar {
+    gap: 26px;
+  }
+}
+@container (max-width:1020px) {
+  .bench {
+    min-height: 0;
+  }
+}
+.configuration > .box > h2 {
+  align-self: start;
+}
+
+nav button[aria-current] {
+  background: color-mix(in srgb, var(--signal) 7%, var(--chrome));
+  color: var(--signal);
+}
+.context,
+.heading {
+  background: var(--side);
+}
+button.primary {
+  box-shadow:
+    inset 0 1px 0 #fff2,
+    0 2px 4px #0002;
+}
+.actions button {
+  min-height: 39px;
+}
+button:focus-visible,
+summary:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+nav button:focus-visible,
+.list button:focus-visible {
+  outline-offset: -3px;
+}
+:disabled {
+  cursor: not-allowed;
+}
+.meta .hash:hover,
+.quiet:hover {
+  color: var(--signal);
+}
+@container (min-width:1021px) {
+  .bench:not(.fold, .without) {
+    grid-template-columns: clamp(264px, 19.5%, 280px) minmax(0, 1fr);
+  }
+  .meta,
+  .group,
+  .railhead {
+    padding-inline: 20px;
+  }
+  .list button {
+    padding-inline: 20px;
+    gap: 9px;
+  }
+  .work {
+    --pad: clamp(26px, 3cqw, 54px);
+  }
+}
+@container (min-width:801px) {
+  .explorer {
+    background: color-mix(in srgb, var(--side) 90%, var(--bg));
+  }
+  .list {
+    padding-inline: 8px;
+    padding-bottom: 24px;
+  }
+  .list button {
+    border-radius: 5px;
+    padding: 11px 12px;
+    gap: 9px;
+  }
+  .group {
+    padding: 18px 12px 7px;
+    color: var(--muted);
+  }
+  .railhead {
+    border-bottom: 1px solid var(--line);
+    padding-block: 10px;
+  }
+  .list button[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 24%, transparent);
+  }
+  .meta .spread {
+    gap: 6px;
+  }
+  .meta {
+    background: color-mix(in srgb, var(--side) 55%, var(--chrome));
+  }
+  .judgment {
+    background: var(--sheet);
+    box-shadow: 0 2px 6px #00000008;
+  }
+  .judgment p {
+    color: var(--sub);
+    font-size: 15px;
+  }
+  .foot {
+    background: var(--side);
+  }
+}
+.inspect .tag {
+  border: 1px solid color-mix(in srgb, var(--warn) 32%, transparent);
+  background: color-mix(in srgb, var(--warn) 7%, transparent);
+  padding: 2px 9px;
+  border-radius: 4px;
+}
+.inspect .copy p {
+  max-width: 82ch;
+}
+.path span:last-child:not(:only-child) {
+  font-size: 14px;
+  color: var(--sub);
+  gap: 6px;
+}
+.path svg {
+  color: var(--muted);
+}
+.evoproof .path {
+  padding-block: 19px 10px;
+}
+.evoproof .copy h2 {
+  font-size: 25px;
+  font-weight: 500;
+}
+.evoproof .copy p {
+  margin-block: 7px 20px;
+}
+.inspect details summary {
+  width: max-content;
+  max-width: 100%;
+  color: var(--muted);
+}
+.inspect details summary:hover {
+  color: var(--signal);
+  text-decoration: none;
+}
+.evoproof .inspect details[open] {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+.measurement,
+.paymentRead {
+  font-variant-numeric: tabular-nums;
+}
+.mutation,
+.payment,
+.finding {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  box-shadow: var(--lift);
+}
+.mutation {
+  padding: 18px 22px 0;
+}
+.matrixTitle h3,
+.readTitle h3,
+.tile span,
+.measureCount {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.matrixTitle h3 {
+  font-size: 18px;
+}
+.matrixTitle svg {
+  color: var(--signal);
+}
+.mutation table {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  margin: 6px 0 16px;
+}
+.mutation th {
+  text-align: left;
+  color: var(--sub);
+  font-size: 15px;
+  font-weight: 460;
+}
+.mutation th[scope='col'] {
+  padding: 8px 0 6px 16px;
+  color: var(--muted);
+}
+.mutation th svg {
+  margin-right: 8px;
+}
+.mutation th[scope='row'],
+.mutation thead td {
+  width: 25%;
+}
+.mutation td {
+  padding: 5px;
+}
+.tile {
+  width: 100%;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 62px;
+  padding: 12px 18px;
+  border-radius: 6px;
+  text-align: left;
+  --tile: var(--muted);
+  background: color-mix(in srgb, var(--tile) 7%, var(--bg));
+  border-color: color-mix(in srgb, var(--tile) 20%, var(--bg));
+  color: var(--tile);
+}
+.tile.passed {
+  --tile: var(--pass);
+}
+.tile.failed {
+  --tile: var(--fail);
+}
+.tile.not_verified {
+  --tile: var(--warn);
+}
+.tile span {
+  font-size: 16px;
+  font-weight: 520;
+}
+.tile code {
+  color: var(--sub);
+  font-size: 14px;
+}
+.tile svg.lucide {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2;
+}
+.tile[aria-pressed='true'],
+.tile:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tile) 13%, var(--bg));
+  border-color: var(--tile);
+}
+.tile[aria-pressed='true'] {
+  outline: 1px solid currentColor;
+  outline-offset: -2px;
+  box-shadow: 0 3px 7px #0002;
+  position: relative;
+}
+.tile[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: var(--tile);
+  bottom: -5px;
+  left: calc(50% - 4px);
+}
+.tile:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+.reading {
+  border-top: 1px solid var(--line);
+  padding: 17px 0 20px;
+}
+.readTitle h3 svg {
+  color: var(--muted);
+}
+.readTitle > span {
+  font-size: 15px;
+}
+.measurement {
+  margin-top: 12px;
+}
+.measurement > p {
+  display: flex;
+  align-items: center;
+  background: var(--code);
+  padding: 16px;
+  max-width: none;
+  min-height: 86px;
+  margin: 0;
+  border-radius: 5px;
+}
+.measurement .delta,
+.paymentRead {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin: 0;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: var(--line);
+}
+.measurement .delta > div,
+.paymentRead > div {
+  padding: 13px 20px;
+  background: var(--code);
+}
+.evoproof .measurement .delta code,
+.paymentRead code {
+  font-size: 22px;
+}
+.evoproof .delta mark {
+  border-radius: 3px;
+  padding: 1px 3px;
+}
+.payment {
+  padding: 12px 20px;
+}
+.payment .observation {
+  border-bottom: none;
+}
+.paymentRead {
+  margin-top: 10px;
+}
+.paymentRead > div > small {
+  display: block;
+  margin-bottom: 5px;
+}
+.paymentRead .off {
+  background: color-mix(in srgb, var(--fail) 7%, var(--code));
+}
+.off > code,
+.off > strong {
+  color: var(--fail);
+}
+.measureCount svg.lucide {
+  width: 26px;
+  height: 30px;
+}
+.measureCount code {
+  font-size: 26px;
+  margin-right: 10px;
+}
+.payment .gridrow[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 50%, transparent);
+}
+.finding {
+  padding: 20px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .measurement,
+  .paymentRead,
+  .inspect details[open] pre {
+    animation: expose 0.16s ease-out;
+  }
+  .tile,
+  .comparison,
+  .module,
+  .list button {
+    transition:
+      border-color 0.14s,
+      box-shadow 0.14s,
+      background-color 0.14s;
+  }
+  @keyframes expose {
+    from {
+      opacity: 0.5;
+      transform: translateY(3px);
+    }
+  }
+}
+@container (max-width:1080px) {
+  .mutation {
+    padding: 14px 14px 0;
+  }
+  .tile {
+    padding: 10px;
+    min-height: 58px;
+  }
+  .tile[aria-pressed='true']:after {
+    width: 6px;
+    height: 6px;
+    bottom: -4px;
+  }
+  .mutation th[scope='row'],
+  .mutation thead td {
+    width: 24%;
+  }
+  .mutation th[scope='col'] {
+    padding-left: 8px;
+  }
+  .readTitle {
+    gap: 6px;
+  }
+}
+@container (max-width:660px) {
+  .mutation {
+    padding: 12px 10px 0;
+  }
+  .tile span {
+    font-size: 15px;
+    gap: 5px;
+  }
+  .mutation th {
+    font-size: 14px;
+  }
+  .mutation td {
+    padding: 4px;
+  }
+  .tile {
+    padding: 9px;
+    flex-wrap: wrap;
+  }
+  .tile svg.lucide {
+    width: 17px;
+    height: 17px;
+  }
+  .tile code {
+    font-size: 13px;
+  }
+  .readTitle h3 {
+    gap: 4px;
+  }
+  .measurement .delta > div,
+  .paymentRead > div {
+    padding: 12px;
+  }
+  .evoproof .measurement .delta code {
+    font-size: 18px;
+  }
+  .evoproof .copy h2 {
+    font-size: 21px;
+  }
+  .payment {
+    padding: 8px;
+  }
+  .payment .gridrow {
+    padding-inline: 7px;
+  }
+  .reading {
+    padding-bottom: 12px;
+  }
+}
+@container (max-width:510px) {
+  .tile {
+    justify-content: center;
+    gap: 4px;
+    min-height: 76px;
+    flex-direction: column;
+    padding: 5px;
+    text-align: center;
+  }
+  .tile span {
+    flex-wrap: wrap;
+    justify-content: center;
+    font-size: 14px;
+  }
+  .mutation th svg,
+  .matrixTitle small {
+    display: none;
+  }
+  .mutation th[scope='row'],
+  .mutation thead td {
+    width: 29%;
+  }
+  .mutation td {
+    padding: 3px;
+  }
+  .measurement .delta,
+  .paymentRead {
+    grid-template-columns: 1fr;
+  }
+  .payment .gridrow {
+    padding-block: 10px;
+  }
+}
+
+/* Requirements share one reading axis. Revision roles are interchangeable, not ancestry. */
+.configuration h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+}
+.configuration h2 svg.lucide {
+  color: var(--signal);
+  width: 21px;
+  height: 21px;
+}
+.configuration .sectionLabel > span,
+.configuration .sectionLabel > .hash {
+  margin-left: 30px;
+}
+.configuration .rules {
+  border-block: 1px solid var(--line);
+}
+.configuration .rule {
+  padding: 19px 18px;
+  background: var(--side);
+}
+.configuration .rule div code {
+  color: var(--muted);
+}
+.configuration .rule > span {
+  color: var(--sub);
+  font-weight: 490;
+}
+.configuration .rule > code {
+  color: var(--muted);
+}
+.configuration .provenance {
+  justify-content: start;
+  gap: 16px 44px;
+}
+.configuration .provenance small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+.configuration .provenance svg {
+  width: 16px;
+}
+.configuration .box .revisions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  gap: 16px;
+  padding: 18px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--lift);
+}
+.configuration .revisions label:has(select):first-of-type,
+.configuration .revisions label:has(select) {
+  grid-column: auto;
+}
+.revisions .swap {
+  padding: 0;
+  width: 40px;
+  margin-top: 30px;
+}
+.revisions .swap svg {
+  transform: rotate(90deg);
+  color: var(--signal);
+}
+.revisions label span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.revisions label:last-child span {
+  color: var(--signal);
+}
+.revisions label:last-child select {
+  border-color: color-mix(in srgb, var(--signal) 65%, var(--line));
+}
+.revisions label select {
+  height: 46px;
+}
+@container (min-width:1021px) {
+  .configuration > section,
+  .configuration > .box {
+    padding-block: 26px;
+  }
+  .configuration .box:has(.revisions) > button[aria-expanded] {
+    grid-column: 3;
+    grid-row: 3;
+    justify-self: end;
+  }
+  .configuration .box:has(.revisions) > button.primary {
+    grid-column: 2;
+    grid-row: 3;
+  }
+}
+@container (max-width:1020px) {
+  .configuration .box .revisions {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 14px;
+  }
+  .revisions .swap {
+    margin: 0;
+    justify-self: center;
+  }
+  .revisions .swap svg {
+    transform: none;
+  }
+  .configuration > section,
+  .configuration > .box {
+    padding-block: 18px;
+  }
+}
+@container (max-width:800px) {
+  .configuration .sectionLabel > span,
+  .configuration .sectionLabel > .hash {
+    margin: 0;
+  }
+  .configuration h2 {
+    font-size: 18px;
+  }
+  .configuration .provenance {
+    gap: 16px 24px;
+  }
+  .configuration .rule {
+    padding: 12px;
+  }
+}
+.map .present:before {
+  color: var(--signal);
+  border-radius: 2px;
+}
+.map .module:not(:has(.muted)) .present:before {
+  color: var(--muted);
+}
+.outcomes .comparison:has(small) span:first-child {
+  font-weight: 520;
+}
+.outcomes .comparison[aria-pressed='true'] {
+  background: var(--sel);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal) 35%, transparent);
+}
+.pair .trialTitle .blue {
+  color: var(--ink);
+}
+.outcomes .pair {
+  gap: 1px;
+  background: var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.outcomes .pair > div {
+  background: var(--sheet);
+  border: 0;
+}
+.outcomes .pair .trialTitle {
+  gap: 6px;
+}
+.pair .inspect .finding {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  padding: 0;
+}
+.pair .inspect .finding p {
+  font-size: 16px;
+  color: var(--ink);
+  margin-top: 4px;
+}
+.outcomes .pair .inspect .copy {
+  display: none;
+}
+.outcomes .pair .path {
+  float: none;
+  padding: 0;
+  margin: 4px 0;
+}
+.outcomes .pair .inspect .path:empty {
+  display: none;
+}
+.outcomes .pair .inspect details summary {
+  padding: 4px 0;
+}
+.outcomes .commonRule {
+  background: var(--side);
+  padding: 12px 24px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--sub);
+}
+.commonRule small {
+  flex: none;
+}
+.outcomes .pair > div[data-outcome='failed'] {
+  background: color-mix(in srgb, var(--fail) 5%, var(--sheet));
+}
+.outcomes .pair > div[data-outcome='passed'] {
+  background: color-mix(in srgb, var(--pass) 4%, var(--sheet));
+}
+@container (max-width:640px) {
+  .outcomes .commonRule {
+    display: block;
+    padding: 10px 14px;
+  }
+  .commonRule small {
+    display: block;
+    margin-bottom: 4px;
+  }
+}
+@media (max-height: 820px) and (min-width: 1021px) {
+  .evoproof .path {
+    padding-block: 10px;
+  }
+  .evoproof .copy p {
+    margin-bottom: 12px;
+  }
+  .mutation {
+    padding: 12px 16px 0;
+  }
+  .tile {
+    min-height: 53px;
+  }
+  .mutation table {
+    margin: 2px 0 10px;
+  }
+  .reading {
+    padding: 10px 0 14px;
+  }
+  .configuration > section,
+  .configuration > .box {
+    padding-block: 18px;
+  }
+  .outcomes .commonRule {
+    padding-block: 8px;
+  }
+  .outcomes .pair > div {
+    padding-block: 10px;
+  }
+}

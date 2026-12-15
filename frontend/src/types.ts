@@ -1,4 +1,8 @@
-export interface PullBinding { url: string; repository: string; pr_number: number }
+export interface PullBinding {
+  url: string;
+  repository: string;
+  pr_number: number;
+}
 export interface PullTarget extends PullBinding {
   repository_id: number;
   base_sha: string;
@@ -64,6 +68,8 @@ export type Decision = 'approve' | 'request_changes' | 'need_more_evidence';
 export type WorkspaceView = 'contract' | 'passport' | 'history' | 'evolution';
 
 export interface ProbeResult {
+  command?: string;
+  output?: string;
   status: CheckStatus;
   observed: string;
   duration_ms?: number;
@@ -78,11 +84,13 @@ export interface Evidence extends ProbeResult {
   line?: number;
   witness?: ProbeResult;
   mutated_suite?: ProbeResult;
-  command?: string;
-  output?: string;
-  trace?: { expected: Record<string, unknown>; observed: Record<string, unknown>;
+  trace?: {
+    expected: Record<string, unknown>;
+    observed: Record<string, unknown>;
     input: { switchProvider?: boolean; payment?: { amount: number }; freshPayment?: { amount: number } };
-    ledger: Record<string, unknown>[]; receipts?: { retry: unknown; fresh: unknown } };
+    ledger: Record<string, unknown>[];
+    receipts?: { retry: unknown; fresh: unknown };
+  };
 }
 
 export interface ReportScope {
@@ -94,6 +102,7 @@ export interface ReportScope {
 }
 
 export interface AssessmentReport extends ReportScope {
+  pull?: PullTarget;
   fixture_id: string;
   candidate_sha: string;
   checks: Evidence[];
@@ -107,6 +116,7 @@ export interface StressReport extends ReportScope {
 }
 
 export interface ReviewDecision {
+  evidence_digest?: string;
   reviewer: string;
   decision: Decision;
   rationale: string;
@@ -140,14 +150,24 @@ export interface Assessment {
   freshness_unavailable?: boolean;
 }
 
-export type HistoryItem = Pick<Assessment, 'run_id' | 'type' | 'candidate_sha' | 'contract_version' | 'created_at' | 'stale' | 'status'>;
-export interface HistoryPage { items: HistoryItem[]; cursor: string | null }
+export type HistoryItem = Pick<
+  Assessment,
+  'run_id' | 'type' | 'candidate_sha' | 'contract_version' | 'created_at' | 'stale' | 'status'
+>;
+export interface HistoryPage {
+  items: HistoryItem[];
+  cursor: string | null;
+}
 
 export interface Client {
   issueKey(): Promise<string>;
   context(issue_key: string): Promise<EngineeringContext>;
   preview?(issue_key: string, backlog_issue_key: string, pull_url: string): Promise<ScenarioPreview>;
-  approve(issue_key: string, backlog_issue_key?: string, pull?: { pull_url: string; scenario_digest: string }): Promise<Contract>;
+  approve(
+    issue_key: string,
+    backlog_issue_key?: string,
+    pull?: { pull_url: string; scenario_digest: string },
+  ): Promise<Contract>;
   request(input: RunInput): Promise<Receipt>;
   assessment(issue_key: string, run_id: string): Promise<Assessment>;
   history(issue_key: string, cursor?: string): Promise<HistoryPage>;

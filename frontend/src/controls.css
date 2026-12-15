@@ -1,0 +1,502 @@
+/* Let the Jira panel size to content. Only standalone previews fill the window. */
+html.standalone #root {
+  min-height: 100dvh;
+}
+@container (min-width:1021px) {
+  html.standalone .bench {
+    min-height: calc(100dvh - 116px);
+  }
+}
+main:focus {
+  outline: none;
+}
+a:hover,
+.quiet:hover {
+  color: var(--ds-link, var(--signal));
+}
+button.primary:disabled {
+  background: var(--ds-background-disabled, var(--raised));
+  color: var(--ds-text-disabled, var(--muted));
+  border-color: var(--edge);
+}
+button.primary:focus-visible {
+  outline: 2px solid var(--on);
+  box-shadow: 0 0 0 3px var(--ds-border-focused, var(--signal));
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline-offset: 1px;
+}
+nav button:hover:not(:disabled) {
+  background: var(--ds-background-neutral-hovered, var(--raised));
+}
+.actions,
+.context,
+.context .row,
+.trialTitle,
+.foot,
+.lead,
+.heading,
+.section-head,
+.section-title,
+.inline-form,
+.history-actions,
+.checkbox,
+.scope {
+  flex-wrap: wrap;
+}
+.scope {
+  display: flex;
+}
+h1,
+h2,
+h3,
+span,
+code,
+dd,
+button,
+summary {
+  overflow-wrap: anywhere;
+}
+input[type='checkbox'],
+input[type='radio'] {
+  min-height: 0;
+  flex: none;
+}
+.prSetup,
+.setup,
+.empty-state {
+  padding: 24px 0;
+}
+.prSetup summary {
+  font-weight: 550;
+}
+.prSetup form,
+.approval,
+.setup {
+  display: grid;
+  gap: 12px;
+}
+.prSetup form {
+  margin: 16px 0;
+}
+.prSetup button,
+.approval button {
+  justify-self: start;
+}
+.configuration .box > form {
+  width: 100%;
+}
+.configuration .box .checkbox,
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.configuration .box fieldset {
+  margin: 0 0 16px;
+}
+.configuration .sectionLabel a,
+.rule > a {
+  font:
+    14px 'IBM Plex Mono',
+    monospace;
+}
+.setup,
+.empty-state {
+  width: min(92%, 1060px);
+  margin: auto;
+}
+.evolution-selects,
+.comparison-identities {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.evolution-selects label {
+  display: grid;
+  gap: 8px;
+}
+.comparison-identities {
+  grid-template-columns: 1fr 1fr;
+  background: var(--side);
+  padding: 14px;
+}
+.comparison-identities .identity {
+  margin: 6px 0;
+}
+.comparison-identities .identity[open] {
+  flex-basis: 100%;
+}
+.comparison-identities .text-button {
+  padding: 0;
+  background: none;
+  color: var(--signal);
+  border: none;
+}
+.section-head,
+.history-actions,
+.inline-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.run-lookup {
+  margin-left: auto;
+}
+.inline-form {
+  margin: 0;
+}
+.history-actions {
+  margin-top: 14px;
+}
+.history-actions button:last-child:not(.primary) {
+  margin-left: auto;
+}
+.timeline table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  font-size: 15px;
+}
+.timeline td,
+.timeline th {
+  padding: 6px 10px;
+  border-block: 1px solid var(--line);
+}
+.timeline th {
+  font-weight: 500;
+}
+.timeline thead {
+  color: var(--muted);
+  background: var(--side);
+}
+.timeline .table-subtitle {
+  display: block;
+}
+.timeline .selected,
+.timeline .change {
+  background: var(--sel);
+}
+.timeline td:first-child small,
+.timeline .summaryCount {
+  color: var(--signal);
+}
+.timeline .summaryCount {
+  margin: 15px 0;
+}
+.timeline .history-table .text-button {
+  border: none;
+  color: var(--signal);
+  background: transparent;
+}
+.history-table tr:hover {
+  background: var(--ds-background-neutral-hovered, var(--raised));
+}
+.comparison-table {
+  table-layout: fixed;
+}
+.timeline .comparison-table td small {
+  display: block;
+}
+.notice.error,
+[role='alert'] {
+  color: var(--fail);
+}
+.notice.warning {
+  color: var(--warn);
+}
+.probeMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+dialog .notice,
+dialog .hint {
+  padding: 0;
+  margin-block: 10px;
+}
+dialog .form-footer button {
+  background: var(--action);
+  color: var(--on);
+}
+dialog .form-footer button:disabled {
+  background: var(--raised);
+  color: var(--muted);
+}
+dialog .section-head {
+  display: block;
+}
+dialog .section-title {
+  max-width: calc(100% - 48px);
+}
+dialog .reviewScope {
+  margin-right: 36px;
+}
+dialog .decision-rationale {
+  white-space: pre-wrap;
+  color: var(--sub);
+}
+.evoproof .bench.without .explorer {
+  display: block;
+}
+.evoproof .bench.without {
+  grid-template-columns: minmax(200px, 24%) 1fr;
+}
+.bench.without .railhead,
+.bench.without .list {
+  display: none;
+}
+.evoproof .judgment .actions {
+  justify-content: flex-end;
+}
+.judgment .spread {
+  flex-wrap: wrap;
+}
+.map .module,
+.outcomes .comparison {
+  overflow-wrap: anywhere;
+}
+@container (max-width:930px) {
+  .run-lookup {
+    margin: 0;
+  }
+  .history-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 90%;
+    overflow: hidden;
+  }
+  .history-table thead tr {
+    display: table-row;
+  }
+  .history-table thead th {
+    font-size: 12px;
+    padding: 0;
+  }
+  .history-table tbody {
+    display: grid;
+  }
+  .history-table tr {
+    display: grid;
+    grid-template-columns: 42px 1.2fr 1fr 1fr;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    padding: 8px;
+  }
+  .history-table td {
+    padding: 4px;
+    border: none;
+  }
+  .history-table td:first-child {
+    grid-row: 1/3;
+  }
+  .history-table td:nth-child(2) {
+    grid-row: 1/3;
+    grid-column: 2;
+  }
+  .history-table td:last-child {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .history-table td:nth-child(5) {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .history-table td:nth-child(4):before {
+    content: 'Contract ';
+    color: var(--muted);
+    font-size: 14px;
+  }
+}
+@container (max-width:800px) {
+  .evoproof .bench.without {
+    display: block;
+  }
+  .evolution-selects {
+    grid-template-columns: 1fr;
+  }
+  .history-actions {
+    gap: 8px;
+  }
+  .configuration .box .revisions {
+    grid-template-columns: 1fr;
+  }
+  .configuration .box .revisions .swap {
+    margin: 0;
+    justify-self: center;
+  }
+  .revisions .swap svg {
+    transform: none;
+  }
+  .history-table td:nth-child(2) {
+    grid-row: auto;
+  }
+  .history-table tr {
+    grid-template-columns: 36px 1.3fr 1fr;
+  }
+  .history-table td:last-child {
+    grid-column: 3;
+    grid-row: auto;
+  }
+  .history-table td:nth-child(4) {
+    grid-column: 2;
+  }
+  .history-table td:nth-child(5) {
+    grid-row: 3;
+    grid-column: 2;
+  }
+  .timeline .comparison-identities {
+    padding: 8px;
+  }
+  .timeline .comparison-table td,
+  .timeline .comparison-table th {
+    padding: 8px 3px;
+  }
+}
+@container (max-width:520px) {
+  .evoproof .bar {
+    gap: 6px;
+  }
+  .tools small {
+    font-size: 12px;
+  }
+  .tools {
+    gap: 4px;
+  }
+  .timeline .badge {
+    white-space: normal;
+  }
+  .comparison-identities .badge {
+    display: flex;
+  }
+  dialog {
+    padding: 16px;
+  }
+  .history-table td:first-child {
+    display: grid;
+    justify-items: center;
+  }
+  .comparison-table .badge svg {
+    display: none;
+  }
+  .evolution .actions {
+    justify-content: start;
+  }
+  .identity[open] dd code {
+    word-break: break-all;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@container (min-width:931px) {
+  .timeline .table-subtitle {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    margin-left: 14px;
+  }
+  .timeline section {
+    padding: 16px 0 6px;
+  }
+  .timeline .comparison-identities > div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .timeline .identity {
+    order: 2;
+  }
+  .timeline .comparison-identities .text-button {
+    font-size: 14px;
+  }
+  .timeline .comparison-identities {
+    padding: 8px 14px;
+  }
+  .timeline .summaryCount {
+    margin: 8px 0;
+  }
+  .timeline .history-actions {
+    margin: 10px 0 4px;
+  }
+}
+.timeline .change td:has(.red) {
+  background: color-mix(in srgb, var(--warm) 72%, var(--bg));
+}
+.timeline .change td:has(.green) {
+  background: color-mix(in srgb, var(--good) 72%, var(--bg));
+}
+.timeline td:first-child small,
+.timeline .badge + .badge {
+  margin-left: 6px;
+}
+.evoproof .judgment p {
+  overflow-wrap: anywhere;
+}
+@container (min-width:1021px) {
+  .evoproof .probeMeta {
+    margin: 4px 0 0;
+  }
+  .evoproof .inspect details summary {
+    padding: 11px 0;
+  }
+}
+
+/* An auto-sized Jira iframe can extend far below the host viewport. Keep review near its trigger. */
+dialog[open] {
+  position: fixed;
+  inset: clamp(8px, 4dvh, 32px) 0 auto;
+  margin: 0 auto;
+  max-height: min(92dvh, 640px);
+  overflow: auto;
+}
+@container (min-width:801px) {
+  .bench:has(details[open], .payment) .meta {
+    margin-top: 36px;
+  }
+}
+.evoproof :focus-visible:not(.primary) {
+  outline-color: var(--ds-border-focused, var(--signal));
+}
+
+.comparison-table th button {
+  display: flex;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  min-height: 28px;
+  font-weight: 500;
+  justify-content: start;
+}
+.comparison-table .change th button {
+  color: var(--signal);
+}
+.comparison-table th button[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.comparison-table .observed pre {
+  margin: 0;
+  padding: 8px;
+}
+@container (max-width:520px) {
+  .comparison-table th button {
+    gap: 1px;
+    font-size: 14px;
+  }
+}
