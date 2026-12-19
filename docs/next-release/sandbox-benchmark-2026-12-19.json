@@ -1,0 +1,80 @@
+{
+  "timestamp": "2026-12-19T05:07:48.908Z",
+  "environment": {
+    "node": "v26.5.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpus": 10,
+    "runtime": "runc",
+    "image": "node@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f"
+  },
+  "single_job_probe_parallelism": {
+    "sequential": {
+      "parallelProbes": false,
+      "maxConcurrent": 1,
+      "jobs": 4,
+      "containers_executed": 8,
+      "p50_ms": 465.2,
+      "p95_ms": 525,
+      "max_ms": 525,
+      "wall_ms": 1920.7,
+      "jobs_per_sec": 2.08
+    },
+    "parallel": {
+      "parallelProbes": true,
+      "maxConcurrent": 1,
+      "jobs": 4,
+      "containers_executed": 8,
+      "p50_ms": 320.2,
+      "p95_ms": 343.7,
+      "max_ms": 343.7,
+      "wall_ms": 1321.6,
+      "jobs_per_sec": 3.03
+    },
+    "p50_delta_pct": -31.2,
+    "p95_delta_pct": -34.5
+  },
+  "concurrent_8_jobs_sizing": {
+    "maxConcurrent_1": {
+      "parallelProbes": true,
+      "maxConcurrent": 1,
+      "jobs": 8,
+      "containers_executed": 16,
+      "p50_ms": 1211,
+      "p95_ms": 2385.3,
+      "max_ms": 2385.3,
+      "wall_ms": 2388.2,
+      "jobs_per_sec": 3.35
+    },
+    "maxConcurrent_2": {
+      "parallelProbes": true,
+      "maxConcurrent": 2,
+      "jobs": 8,
+      "containers_executed": 16,
+      "p50_ms": 818.3,
+      "p95_ms": 1698.4,
+      "max_ms": 1698.4,
+      "wall_ms": 1701.2,
+      "jobs_per_sec": 4.7
+    },
+    "maxConcurrent_4": {
+      "parallelProbes": true,
+      "maxConcurrent": 4,
+      "jobs": 8,
+      "containers_executed": 16,
+      "p50_ms": 829.4,
+      "p95_ms": 1638.1,
+      "max_ms": 1638.1,
+      "wall_ms": 1640.4,
+      "jobs_per_sec": 4.88
+    },
+    "speedup_1_to_2": {
+      "p95_delta_pct": -28.8,
+      "jps_delta_pct": 40.3
+    },
+    "speedup_1_to_4": {
+      "p95_delta_pct": -31.3,
+      "jps_delta_pct": 45.7
+    }
+  }
+}

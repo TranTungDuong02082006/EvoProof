@@ -1,0 +1,80 @@
+{
+  "timestamp": "2026-12-19T04:28:15.547Z",
+  "node": "v26.5.0",
+  "concurrency_8x": {
+    "jobs": 24,
+    "p50_ms": 79.06,
+    "p95_ms": 118.35,
+    "max_ms": 118.45,
+    "wall_ms": 341.7,
+    "jobs_per_sec": 70.23
+  },
+  "pull_source_80ms_rtt": {
+    "simulated_github_rtt_ms": 80,
+    "cold_single_ms": 244,
+    "cold_single_github_calls": 4,
+    "burst_4x_ms": 244.9,
+    "burst_4x_github_calls": 4
+  },
+  "history_10_runs": {
+    "runs_in_page": 10,
+    "duration_ms": 147.8,
+    "jira_calls": 2,
+    "remote_pull_calls": 1,
+    "kvs_calls": 22
+  },
+  "consumer_650ms_job": {
+    "simulated_sandbox_ms": 650,
+    "consumer_total_ms": 753.8,
+    "polling_waste_ms": 103.8,
+    "result_polls": 3
+  },
+  "legacy_billing_verifier": {
+    "verify_fixed_p50_ms": 113.95,
+    "stress_p50_ms": 58.3
+  },
+  "algorithm_edge_cases": [
+    {
+      "name": "C1_safe_saved_operation",
+      "detected_bug": false,
+      "status": "passed",
+      "observed": {
+        "retryCaptures": 1,
+        "sameReceipt": true,
+        "freshCaptures": 1,
+        "freshProvider": "secondary",
+        "amountsMatch": true,
+        "freshReceiptMatches": true,
+        "unexpectedCaptures": 0
+      }
+    },
+    {
+      "name": "C9_delete_after_first_retry",
+      "detected_bug": true,
+      "status": "failed",
+      "observed": {
+        "retryCaptures": 2,
+        "sameReceipt": false,
+        "freshCaptures": 1,
+        "freshProvider": "secondary",
+        "amountsMatch": true,
+        "freshReceiptMatches": true,
+        "unexpectedCaptures": 0
+      }
+    },
+    {
+      "name": "C10_second_retry_returns_null",
+      "detected_bug": true,
+      "status": "failed",
+      "observed": {
+        "retryCaptures": 1,
+        "sameReceipt": false,
+        "freshCaptures": 1,
+        "freshProvider": "secondary",
+        "amountsMatch": true,
+        "freshReceiptMatches": true,
+        "unexpectedCaptures": 0
+      }
+    }
+  ]
+}

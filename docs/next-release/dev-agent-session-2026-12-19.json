@@ -1,0 +1,218 @@
+{
+  "session_date": "2026-12-19",
+  "environment": {
+    "node": "v26.5.0",
+    "runner": "evoproof-live-v2-parallel",
+    "auth": "RS256 Forge Invocation Token (JWKS) + Jira role enforcement",
+    "git_source": "Real local Git repo (commit trees, blob SHA-1, SHA-256 snapshot)",
+    "agent_model": "Gemini Flash (blind subagents, isolated repo copies)"
+  },
+  "commits": {
+    "base_sha": "221917a36e8ee82de42faff72213fc532061f700",
+    "h1_sha": "02f475b57e62b77c85f48255d63ff058541dcca5",
+    "baseline_agent_head_sha": "a3f8ddac9dcd5654b6c05dbe3b10d931581c9ffa",
+    "mcp_agent_h2_sha": "6f9cbce86601cc10ebcca0da1335608e329135da"
+  },
+  "contract_version": "7a8a0f12878c507026bd371460adae18b3765e714bb9dbef6d57d4629e265dd0",
+  "scenario_digest": "96727da1a6abea83e457cc36539787b7788b93e0db8f94beb6421325256bfd6f",
+  "runs": {
+    "h1_run_id": "b54a5140-5150-1dd1-3732-62d2d7f7ab80",
+    "h1_initial_verdict": "request_changes",
+    "h1_post_fix_verdict": "stale",
+    "h1_evidence_digest": "41d7e40ebcb4d319bd008757c5be20c76432e74973ae44a09e576633b4dec38e",
+    "h2_run_id": "5dc6560b-3bfb-7119-b55b-a7ca88633e36",
+    "h2_verdict": "ready_to_review",
+    "h2_evidence_digest": "9bf4fb86cd7a7e89f01b7624bf93f9f7b735259352bbddc73b46f413e1241762"
+  },
+  "agent_ab_comparison": {
+    "baseline_ci_only": {
+      "subagent_id": "edea5f61-75fb-4472-9e5a-96bf32ee8f06",
+      "ci_passed_before": true,
+      "decision": "REQUEST_CHANGES",
+      "changed_code": true,
+      "oracle_pass_after": true,
+      "executed_backlog_proof": false,
+      "stale_invalidation": false,
+      "shared_evidence_digest": false,
+      "server_enforced_review_gate": false
+    },
+    "treatment_evoproof_mcp": {
+      "subagent_id": "44fd4221-eab8-4af6-8f36-1473ef8fa87a",
+      "ci_passed_before": true,
+      "h1_verdict_from_mcp": "request_changes",
+      "changed_code": true,
+      "h2_verdict_from_mcp": "ready_to_review",
+      "oracle_pass_after": true,
+      "executed_backlog_proof": true,
+      "stale_invalidation": true,
+      "shared_evidence_digest": true,
+      "server_enforced_review_gate": true,
+      "agent_self_approve_blocked": true,
+      "total_agent_loop_sec": 39
+    }
+  },
+  "human_dev_gates": {
+    "approve_stale_h1_error": "stale_head",
+    "agent_approve_h2_error": "denied",
+    "unauthorized_mcp_read_error": "denied",
+    "reviewer_approve_h2_decision": "approve",
+    "reviewer_digest_matches_mcp": true
+  },
+  "events": [
+    {
+      "ts": "2026-12-19T04:09:16.444Z",
+      "channel": "jira",
+      "action": "/jira/preview",
+      "actor": "dev-lead",
+      "role": "lead",
+      "duration_ms": 1.2,
+      "run_id": null,
+      "candidate_sha": null,
+      "verdict": "ready",
+      "evidence_digest": null
+    },
+    {
+      "ts": "2026-12-19T04:09:16.531Z",
+      "channel": "jira",
+      "action": "/jira/approve_contract",
+      "error": "stale_contract",
+      "duration_ms": 0.3
+    },
+    {
+      "ts": "2026-12-19T04:09:25.678Z",
+      "channel": "jira",
+      "action": "/jira/approve_contract",
+      "actor": "dev-lead",
+      "role": "lead",
+      "duration_ms": 23.3,
+      "run_id": null,
+      "candidate_sha": null,
+      "verdict": null,
+      "evidence_digest": null
+    },
+    {
+      "ts": "2026-12-19T04:09:47.170Z",
+      "channel": "mcp",
+      "action": "/mcp/get_engineering_context",
+      "actor": "coding-agent-mcp",
+      "role": "agent",
+      "duration_ms": 0.2,
+      "run_id": null,
+      "candidate_sha": null,
+      "verdict": null,
+      "evidence_digest": null
+    },
+    {
+      "ts": "2026-12-19T04:09:50.421Z",
+      "channel": "mcp",
+      "action": "/mcp/request_assessment",
+      "actor": "coding-agent-mcp",
+      "role": "agent",
+      "duration_ms": 26,
+      "run_id": "b54a5140-5150-1dd1-3732-62d2d7f7ab80",
+      "candidate_sha": "02f475b57e62b77c85f48255d63ff058541dcca5",
+      "verdict": "queued",
+      "evidence_digest": null
+    },
+    {
+      "ts": "2026-12-19T04:09:53.297Z",
+      "channel": "mcp",
+      "action": "/mcp/get_assessment",
+      "error": "invalid_input",
+      "duration_ms": 0.2
+    },
+    {
+      "ts": "2026-12-19T04:09:56.397Z",
+      "channel": "mcp",
+      "action": "/mcp/get_assessment",
+      "actor": "coding-agent-mcp",
+      "role": "agent",
+      "duration_ms": 11.7,
+      "run_id": "b54a5140-5150-1dd1-3732-62d2d7f7ab80",
+      "candidate_sha": "02f475b57e62b77c85f48255d63ff058541dcca5",
+      "verdict": "request_changes",
+      "evidence_digest": "41d7e40ebcb4d319bd008757c5be20c76432e74973ae44a09e576633b4dec38e"
+    },
+    {
+      "ts": "2026-12-19T04:10:22.096Z",
+      "channel": "mcp",
+      "action": "/mcp/request_assessment",
+      "actor": "coding-agent-mcp",
+      "role": "agent",
+      "duration_ms": 21.1,
+      "run_id": "5dc6560b-3bfb-7119-b55b-a7ca88633e36",
+      "candidate_sha": "6f9cbce86601cc10ebcca0da1335608e329135da",
+      "verdict": "queued",
+      "evidence_digest": null
+    },
+    {
+      "ts": "2026-12-19T04:10:26.079Z",
+      "channel": "mcp",
+      "action": "/mcp/get_assessment",
+      "actor": "coding-agent-mcp",
+      "role": "agent",
+      "duration_ms": 10.8,
+      "run_id": "5dc6560b-3bfb-7119-b55b-a7ca88633e36",
+      "candidate_sha": "6f9cbce86601cc10ebcca0da1335608e329135da",
+      "verdict": "ready_to_review",
+      "evidence_digest": "9bf4fb86cd7a7e89f01b7624bf93f9f7b735259352bbddc73b46f413e1241762"
+    },
+    {
+      "ts": "2026-12-19T04:10:26.148Z",
+      "channel": "mcp",
+      "action": "/mcp/get_assessment",
+      "actor": "coding-agent-mcp",
+      "role": "agent",
+      "duration_ms": 9.9,
+      "run_id": "b54a5140-5150-1dd1-3732-62d2d7f7ab80",
+      "candidate_sha": "02f475b57e62b77c85f48255d63ff058541dcca5",
+      "verdict": "stale",
+      "evidence_digest": "41d7e40ebcb4d319bd008757c5be20c76432e74973ae44a09e576633b4dec38e"
+    },
+    {
+      "ts": "2026-12-19T04:10:50.283Z",
+      "channel": "jira",
+      "action": "/jira/review",
+      "error": "stale_head",
+      "duration_ms": 16.8
+    },
+    {
+      "ts": "2026-12-19T04:10:50.333Z",
+      "channel": "jira",
+      "action": "/jira/review",
+      "error": "denied",
+      "duration_ms": 0.1
+    },
+    {
+      "ts": "2026-12-19T04:10:50.380Z",
+      "channel": "mcp",
+      "action": "/mcp/get_assessment",
+      "error": "denied",
+      "duration_ms": 0.1
+    },
+    {
+      "ts": "2026-12-19T04:10:50.439Z",
+      "channel": "jira",
+      "action": "/jira/review",
+      "actor": "dev-reviewer",
+      "role": "reviewer",
+      "duration_ms": 9.6,
+      "run_id": "5dc6560b-3bfb-7119-b55b-a7ca88633e36",
+      "candidate_sha": "6f9cbce86601cc10ebcca0da1335608e329135da",
+      "verdict": "approve",
+      "evidence_digest": "9bf4fb86cd7a7e89f01b7624bf93f9f7b735259352bbddc73b46f413e1241762"
+    },
+    {
+      "ts": "2026-12-19T04:10:50.507Z",
+      "channel": "jira",
+      "action": "/jira/history",
+      "actor": "dev-reviewer",
+      "role": "reviewer",
+      "duration_ms": 18,
+      "run_id": null,
+      "candidate_sha": null,
+      "verdict": null,
+      "evidence_digest": null
+    }
+  ]
+}
