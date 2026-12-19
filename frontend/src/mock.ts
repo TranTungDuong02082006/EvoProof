@@ -58,11 +58,12 @@ export function createMockClient(): Client {
     names.forEach((name, i) => { const run = makeRun(name, i + 1); runs.set(run.run_id, run); });
   }
 
-  if (['pull-fail', 'pull-fixed', 'pull-amount'].includes(scenario)) {
+  if (['pull-fail', 'pull-fixed', 'pull-amount', 'pull-fresh-captures'].includes(scenario)) {
     const run = [...runs.values()][3];
     const duplicateCapture = scenario === 'pull-fail';
     const wrongAmount = scenario === 'pull-amount';
-    const failing = duplicateCapture || wrongAmount;
+    const extraFresh = scenario === 'pull-fresh-captures';
+    const failing = duplicateCapture || wrongAmount || extraFresh;
     const head_sha = (failing ? 'b' : 'c').repeat(40);
     run.pull = { url: 'https://github.com/example/billing/pull/2', repository: 'example/billing', pr_number: 2,
       repository_id: 12, base_sha: run.base_sha, head_sha, snapshot_digest: 'd'.repeat(64) };
@@ -75,11 +76,25 @@ export function createMockClient(): Client {
     report.checks = [{
       id: 'backlog-retry', criterion: 'payment-routing-backlog', revision_sha: head_sha,
       status: failing ? 'failed' : 'passed', observed: wrongAmount ? 'Wrong capture amount' :
-        duplicateCapture ? 'Two captures' : 'One capture',
-      trace: { expected: { retryCaptures: 1, sameReceipt: true },
-        input: { switchProvider: true, payment: { amount: 2500 } },
-        observed: { retryCaptures: duplicateCapture ? 2 : 1, sameReceipt: !duplicateCapture },
-        ledger: wrongAmount ? [{ phase: 'initial', amount: 2501 }] : [] },
+        extraFresh ? 'Two fresh captures' : duplicateCapture ? 'Two captures' : 'One capture',
+      trace: { expected: { retryCaptures: 1, sameReceipt: true, freshCaptures: 1, freshProvider: 'secondary' },
+        input: { switchProvider: true, payment: { amount: 2500 }, freshPayment: { amount: 3100 } },
+        observed: { retryCaptures: duplicateCapture ? 2 : 1, sameReceipt: !duplicateCapture,
+          freshCaptures: extraFresh ? 2 : 1, freshProvider: 'secondary', amountsMatch: !wrongAmount },
+        ledger: wrongAmount
+          ? [{ phase: 'initial', provider: 'primary', paymentId: 'checkout-1', amount: 2501, receiptId: 'primary-1', acknowledgementLost: true }]
+          : duplicateCapture
+            ? [
+              { phase: 'initial', provider: 'primary', paymentId: 'checkout-1', amount: 2500, receiptId: 'primary-1', acknowledgementLost: true },
+              { phase: 'retry', provider: 'secondary', paymentId: 'checkout-1', amount: 2500, receiptId: 'secondary-1', acknowledgementLost: false },
+            ]
+            : extraFresh
+              ? [
+                { phase: 'initial', provider: 'primary', paymentId: 'checkout-1', amount: 2500, receiptId: 'primary-1', acknowledgementLost: true },
+                { phase: 'fresh', provider: 'secondary', paymentId: 'checkout-2', amount: 3100, receiptId: 'secondary-1', acknowledgementLost: false },
+                { phase: 'fresh', provider: 'secondary', paymentId: 'checkout-2', amount: 3100, receiptId: 'secondary-2', acknowledgementLost: false },
+              ]
+              : [] },
     }];
   }
 

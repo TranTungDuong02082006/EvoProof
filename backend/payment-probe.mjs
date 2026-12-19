@@ -46,6 +46,11 @@ function snapshotReceipt(receipt) {
     ? { id, provider, paymentId, amount } : null;
 }
 
+function sameReceipt(a, b) {
+  return Boolean(a && b && a.id === b.id && a.provider === b.provider &&
+    a.paymentId === b.paymentId && a.amount === b.amount);
+}
+
 function observeRetry(candidate, { payment, freshPayment, switchProvider }) {
   const fixture = createFixture();
   const firstService = candidate(fixture.dependencies);
@@ -58,9 +63,13 @@ function observeRetry(candidate, { payment, freshPayment, switchProvider }) {
 
   fixture.retry(switchProvider);
   const restartedService = candidate(fixture.dependencies);
-  const retry = snapshotReceipt(restartedService(payment));
+  const firstRetry = snapshotReceipt(restartedService(Object.freeze(payment)));
+  // Verify idempotency holds across a second retry after another restart (catches delete-after-retry bugs).
+  const secondRestartedService = candidate(fixture.dependencies);
+  const secondRetry = snapshotReceipt(secondRestartedService(Object.freeze(payment)));
+  const retry = sameReceipt(firstRetry, secondRetry) ? firstRetry : (secondRetry && !firstRetry ? firstRetry : secondRetry);
   fixture.fresh();
-  const fresh = snapshotReceipt(restartedService(Object.freeze(freshPayment)));
+  const fresh = snapshotReceipt(secondRestartedService(Object.freeze(freshPayment)));
   return { ledger: fixture.ledger, receipts: { retry, fresh } };
 }
 

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { link, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { link, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CHECK_PACK_VERSION, FIXTURE_ID, revisionBySha } from './catalog.js';
 
@@ -82,68 +82,91 @@ export function createDiskStore(directory) {
         await rm(temporary, { force: true });
       }
     },
+    async listActive() {
+      await ready;
+      const entries = await readdir(directory);
+      const jobs = [];
+      for (const name of entries) {
+        if (!/^[a-f0-9]{64}\.json$/.test(name)) continue;
+        try {
+          const parsed = JSON.parse(await readFile(join(directory, name), 'utf8'));
+          if (parsed && ['queued', 'running'].includes(parsed.status)) jobs.push(parsed);
+        } catch {
+          // Ignore partially written or unreadable entries during startup recovery.
+        }
+      }
+      return jobs.sort((a, b) => String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
+    },
   };
 }
 
 const activeStates = new Set(['queued', 'running']);
 const hash = text => createHash('sha256').update(text).digest('hex');
 const stamp = () => new Date().toISOString();
+const canonicalJson = value => JSON.stringify(value, (_, item) => {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+  return Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]]));
+});
 
-export function createJobService({ store, verifier, runnerVersion, onError = console.error, maxPending = 16 }) {
+export function createJobService({ store, verifier, runnerVersion, onError = console.error, maxPending = 16, maxConcurrent = 4 }) {
   const pending = new Map();
-  let busy = false;
+  const inFlight = new Set();
+  const concurrency = Math.max(1, Number.isInteger(maxConcurrent) ? maxConcurrent : 1);
 
   function schedule(job) {
-    if (!activeStates.has(job.status) || pending.has(job.job_id) || pending.size >= maxPending) return;
+    if (!activeStates.has(job.status) || pending.has(job.job_id) || inFlight.has(job.job_id) ||
+        pending.size + inFlight.size >= maxPending) return;
     pending.set(job.job_id, job);
-    void drain();
+    pump();
   }
 
-  async function drain() {
-    if (busy) return;
-    busy = true;
+  async function execute(job) {
     try {
-      for (const job of pending.values()) {
-        try {
-          const persisted = await store.get(job.job_id);
-          if (!persisted || !activeStates.has(persisted.status)) continue;
-          if (Date.now() >= persisted.input.deadline_ms) {
-            await store.write(job.job_id, {
-              ...persisted, status: 'timed_out', error: 'timeout', finished_at: stamp(),
-            });
-            continue;
-          }
-          const running = { ...persisted, status: 'running', started_at: stamp() };
-          await store.write(job.job_id, running);
-          let terminal;
-          try {
-            const report = job.input.type === 'stress'
-              ? await verifier.stress(job.input)
-              : await verifier.verify({ ...job.input, installation_id: running.installation });
-            terminal = {
-              ...running, status: 'completed',
-              report: {
-                ...report, run_id: job.input.run_id, attempt_id: job.input.attempt_id,
-                runner_version: runnerVersion,
-              },
-            };
-          } catch (error) {
-            onError('Verification did not finish', { run_id: running.input.run_id,
-              attempt_id: running.input.attempt_id, code: error?.code, name: error?.name });
-            terminal = { ...running, status: 'failed', error: 'verification_failed' };
-          }
-          if (Date.now() >= running.input.deadline_ms) {
-            terminal = { ...running, status: 'timed_out', error: 'timeout' };
-          }
-          await store.write(job.job_id, { ...terminal, finished_at: stamp() });
-        } catch (error) {
-          onError('Failed to persist job state', { job_id: job.job_id, code: error.code });
-        } finally {
-          pending.delete(job.job_id);
-        }
+      const persisted = await store.get(job.job_id);
+      if (!persisted || !activeStates.has(persisted.status)) return;
+      if (Date.now() >= persisted.input.deadline_ms) {
+        await store.write(job.job_id, {
+          ...persisted, status: 'timed_out', error: 'timeout', finished_at: stamp(),
+        });
+        return;
       }
-    } finally {
-      busy = false;
+      const running = { ...persisted, status: 'running', started_at: stamp() };
+      await store.write(job.job_id, running);
+      let terminal;
+      try {
+        const report = job.input.type === 'stress'
+          ? await verifier.stress(job.input)
+          : await verifier.verify({ ...job.input, installation_id: running.installation });
+        terminal = {
+          ...running, status: 'completed',
+          report: {
+            ...report, run_id: job.input.run_id, attempt_id: job.input.attempt_id,
+            runner_version: runnerVersion,
+          },
+        };
+      } catch (error) {
+        onError('Verification did not finish', { run_id: running.input.run_id,
+          attempt_id: running.input.attempt_id, code: error?.code, name: error?.name });
+        terminal = { ...running, status: 'failed', error: 'verification_failed' };
+      }
+      if (Date.now() >= running.input.deadline_ms) {
+        terminal = { ...running, status: 'timed_out', error: 'timeout' };
+      }
+      await store.write(job.job_id, { ...terminal, finished_at: stamp() });
+    } catch (error) {
+      onError('Failed to persist job state', { job_id: job.job_id, code: error.code });
+    }
+  }
+
+  function pump() {
+    while (inFlight.size < concurrency && pending.size > 0) {
+      const [id, job] = pending.entries().next().value;
+      pending.delete(id);
+      inFlight.add(id);
+      void execute(job).finally(() => {
+        inFlight.delete(id);
+        pump();
+      });
     }
   }
 
@@ -157,13 +180,13 @@ export function createJobService({ store, verifier, runnerVersion, onError = con
     const input = validateWork(raw);
     const id = hash(JSON.stringify([installation, input.attempt_id]));
     const existing = await store.get(id);
-    if (!existing && pending.size >= maxPending) throw new RequestError(503, 'unavailable');
+    if (!existing && pending.size + inFlight.size >= maxPending) throw new RequestError(503, 'unavailable');
     const now = stamp();
     const job = {
       job_id: id, installation, input, status: 'queued', created_at: now,
     };
     const actual = existing ?? (await store.write(id, job, { create: true }) ? job : await store.get(id));
-    if (JSON.stringify(actual.input) !== JSON.stringify(input)) throw new RequestError(409, 'request_conflict');
+    if (canonicalJson(actual.input) !== canonicalJson(input)) throw new RequestError(409, 'request_conflict');
     schedule(actual);
     return view(actual);
   }
@@ -176,5 +199,24 @@ export function createJobService({ store, verifier, runnerVersion, onError = con
     return includeResult ? { ...view(job), report: job.report } : view(job);
   }
 
-  return { submit, lookup };
+  async function recover() {
+    if (typeof store.listActive !== 'function') return { recovered: 0, expired: 0 };
+    const active = await store.listActive();
+    let recovered = 0;
+    let expired = 0;
+    for (const job of active) {
+      if (Date.now() >= job.input.deadline_ms) {
+        await store.write(job.job_id, {
+          ...job, status: 'timed_out', error: 'timeout', finished_at: stamp(),
+        });
+        expired++;
+      } else {
+        schedule(job);
+        recovered++;
+      }
+    }
+    return { recovered, expired };
+  }
+
+  return { submit, lookup, recover };
 }

@@ -45,6 +45,10 @@ export async function openProof({ url: enteredUrl, repositoryId, token, fetcher,
     get: async key => structuredClone(memory.get(key)),
     put: async (key, value) => { memory.set(key, structuredClone(value)); },
     create: async (key, value) => { if (!memory.has(key)) memory.set(key, structuredClone(value)); },
+    list: async prefix => ({
+      values: [...memory.entries()].filter(([key]) => key.startsWith(prefix)).map(([, value]) => structuredClone(value)),
+      cursor: null,
+    }),
   };
   let description = acceptance('keep');
   let denied = false;
