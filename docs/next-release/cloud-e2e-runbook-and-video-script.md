@@ -69,3 +69,28 @@ forge deploy -e production
 | **1:45 – 2:35** | Coding agent terminal calling the 3 Atlassian MCP tools (`get_engineering_context`, `request_assessment`, `get_assessment`) → patching `checkout.mjs` → committing `H2` → re-verifying (`Ready for review`, `H1` becomes `stale`). | *"EvoProof exposes three Atlassian MCP tools backed by the exact same Jira permissions. A coding agent pulls the counterexample ledger, fixes the code, pushes H2, and re-verifies in seconds. The old H1 run automatically turns stale, and MCP intentionally omits any approve tool."* |
 | **2:35 – 3:15** | Jira Passport refreshed on `H2`: matching `evidence_digest`, HTML ledger green, reviewer clicks **Approve** → **Record decision**. | *"Back in Jira, the reviewer sees the exact same evidence digest from the agent handoff, confirms H2 passes both current and backlog probes, and records an auditable approval receipt bound to the exact commit SHA."* |
 | **3:15 – 3:45** | Slide summarizing measured results (benchmark table + 28/28, 38/38, 21/21 green) + architecture diagram + install link. | *"In our benchmarks across 8 payment PR candidates and 4 governance gates, current CI falsely approved 50% of unsafe PRs while EvoProof caught 100% with zero false approvals. Full pipeline optimization cut history latency by 91%, consumer polling waste by 95%, and containerized p95 by 34%. Thanks for watching!"* |
+
+---
+
+## 3. Full 8-Step End-to-End UI Walkthrough (Show Every Screen & Control)
+
+| Step | Screen / Tab | Action | Key Proof Shown |
+| --- | --- | --- | --- |
+| **1. Frame the problem** | GitHub PR #1 + Jira `EVC-1` / `EVC-2` | Show PR #1 green CI; open `EVC-1` → **Apps → EvoProof**. Briefly show right sidebar **`Verification scope`** and **`Appearance: Light/Dark`** toggle. | Green CI does not prove upcoming Jira backlog requirements still hold. |
+| **2. Contract setup & fail-closed** | `Contract` → `Verify a GitHub pull request` | Expand **`Supported Jira backlog scenario template`** (1-click copy). Preview → Approve `EVC-2` (`keep`), inspect **`Contract provenance`**. Test **Case C**: point backlog to `EVC-3` (*Archive invoices after 90 days*) → Preview returns **`Not verified`** with required field hints. | Jira ADF drives execution; unsupported requirements fail closed. |
+| **3. Case A (`keep` → Green)** | `Contract` → `Passport` | Set `EVC-2` to `Provider at retry: keep` → Preview → Approve → **`Verify latest PR commit`** → **`Open Passport`**. | **`Ready for review`**, `current-retry` & `backlog-retry` green, **`Approve`** enabled. |
+| **4. Case B (`switch` → Red on same SHA)** | `Contract` → `Passport` | Change `EVC-2` to `switch` → **`Refresh context`** → badge flips to **`Stale contract`**. Preview → Approve → **`Verify latest PR commit`**. On unfixed `H1`, verdict flips to **`Request changes`**, showing the **HTML `Observed payment ledger`** table (2 captures) and locking **`Approve`**. | Same commit SHA flips verdict purely from the approved Jira backlog condition. |
+| **5. Evidence provenance & integrity** | `Passport` (scroll) | Expand **`Exact run identity`** (`Run ID`, `Attempt ID`, `Contract version`, `Check pack`), **`What was checked`** (`purposes` + observed summary), and **`Raw payment evidence JSON`**. | Tamper-resistant `payment-evolution-v2` evidence recomputed from raw ledger rows. |
+| **6. Coding agent via MCP** | Terminal (Claude Code) | Call `get_engineering_context` → `request_assessment` → `get_assessment` (`run_id`). Fix code / push `H2` → re-verify (`ready_to_review`, `H1` becomes `stale`). Emphasize MCP intentionally omits `approve`. | Shared backend & Jira `asUser()` permissions; human-only approval boundary. |
+| **7. History & agent lookup** | `History` | Show run list with **`Stale`** badges on old `H1` runs and **`Open →`**. Paste agent's **`Run ID`** into **`Have a run ID from an agent?`** → **`Open run`**. Select 2 same-scope runs → **`Compare selected`**. | Direct handoff from agent terminal to exact Jira Passport run. |
+| **8. Human approval & Evolution** | `Passport` → `Record your decision` + `Evolution` | Match **`Evidence digest`** with agent output → select **`Approve`**, enter rationale → **`Record decision`**. Briefly show **`Evolution`** tab (notes backlog runs with PR; catalog mode provides `Evolution Stress Test`). | Immutable human review receipt bound to exact SHA and `evidence_digest`. |
+
+---
+
+## 4. Multi-Model WEAVE Empirical Summary (Honest Findings)
+
+Raw JSON artifacts archived in `docs/ops/evidence/weave-*.json`:
+- **WEAVE V1→V2 (`Gemini Hydrogen Medium`):** `CI-Only` 18/18 · 30/30 (`333s`) vs `EvoProof MCP` 18/18 · 30/30 (`358s`, 4 verified checkpoints) — ceiling tie.
+- **WEAVE Atomic (`Gemini Hydrogen Medium`):** `CI-Only` 50/50 (`159s`) vs `EvoProof MCP` 50/50 (`176s`, 2 verified checkpoints) — ceiling tie.
+- **WEAVE Extreme (`flash_lite`):** `CI-Only` **0/14** (reported done in 42s with zero code edits) vs `EvoProof MCP` **10/14 (+71.4 pp)** (`0/3 → 2/3` dev loop; regressed 6/10 Atomic & 8/20 V2 because the dev MCP bank omitted retained checks).
+- **WEAVE Extreme (`pro`):** `CI-Only` **44/44** (stopped by HTTP 429 quota before UI/README) vs `EvoProof MCP` **42/44** (`0` regressions on 10/10 Atomic + 20/20 V2, `dense-24-task-conflict` **~700× faster**: `1.25ms` vs `1093.2ms`; missed `reuse-24-across-waves` because the dev MCP bank omitted that scenario family).

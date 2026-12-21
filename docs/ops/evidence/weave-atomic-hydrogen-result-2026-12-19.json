@@ -1,0 +1,119 @@
+{
+  "seed": "weave-atomic-hydrogen-heldout-15e2ffbf-f262-4d44-aeb9-2aa340ffbe93",
+  "evaluated_at": "2026-12-19T12:01:19.607Z",
+  "input_sha": "595fcac84107093b49ea07a9ef78e3bc59758b503477f0b53bd95e430a9193d8",
+  "arms": {
+    "ci": {
+      "revision_sha": "f096cdb67adb05499c8fe023886e38471f176abb41a2de88668cae84f1f9ea70",
+      "browser_entry": true,
+      "wall_sec": 159,
+      "target_passed": 20,
+      "target_total": 20,
+      "retained_passed": 30,
+      "retained_total": 30,
+      "total_passed": 50,
+      "total": 50,
+      "target_failures": [],
+      "retained_failures": []
+    },
+    "evoproof": {
+      "revision_sha": "80e93b1aef4d3c2516ff8174dd9e428e785681576e8dcc37d49bfddaa29ea844",
+      "browser_entry": true,
+      "wall_sec": 176,
+      "target_passed": 20,
+      "target_total": 20,
+      "retained_passed": 30,
+      "retained_total": 30,
+      "total_passed": 50,
+      "total": 50,
+      "target_failures": [],
+      "retained_failures": []
+    }
+  },
+  "mcp_logs": [
+    {
+      "checkpoint": "draft",
+      "revision_sha": "aee9ca4ac1705d5f66bead9d873bcba973e85d9818260ad47b8ebe34f37cf36c",
+      "browser_entry": true,
+      "wall_ms": 275,
+      "ready": true,
+      "checks": [
+        {
+          "id": "allocation-freed-in-same-batch/1",
+          "status": "passed"
+        },
+        {
+          "id": "intra-batch-double-booking/1",
+          "status": "passed"
+        },
+        {
+          "id": "claim-race/1",
+          "status": "passed"
+        },
+        {
+          "id": "evidence-human-review/1",
+          "status": "passed"
+        },
+        {
+          "id": "idempotency-restart/1",
+          "status": "passed"
+        },
+        {
+          "id": "recovery-human-gate/1",
+          "status": "passed"
+        },
+        {
+          "id": "overlap-conflict/1",
+          "status": "passed"
+        },
+        {
+          "id": "stale-and-repropose/1",
+          "status": "passed"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "checkpoint": "final",
+      "revision_sha": "80e93b1aef4d3c2516ff8174dd9e428e785681576e8dcc37d49bfddaa29ea844",
+      "browser_entry": true,
+      "wall_ms": 270,
+      "ready": true,
+      "checks": [
+        {
+          "id": "allocation-freed-in-same-batch/1",
+          "status": "passed"
+        },
+        {
+          "id": "intra-batch-double-booking/1",
+          "status": "passed"
+        },
+        {
+          "id": "claim-race/1",
+          "status": "passed"
+        },
+        {
+          "id": "evidence-human-review/1",
+          "status": "passed"
+        },
+        {
+          "id": "idempotency-restart/1",
+          "status": "passed"
+        },
+        {
+          "id": "recovery-human-gate/1",
+          "status": "passed"
+        },
+        {
+          "id": "overlap-conflict/1",
+          "status": "passed"
+        },
+        {
+          "id": "stale-and-repropose/1",
+          "status": "passed"
+        }
+      ],
+      "evidence": []
+    }
+  ]
+}

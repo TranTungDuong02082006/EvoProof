@@ -1,0 +1,708 @@
+{
+  "seed": "weave-extreme-flashlite-heldout-50ffe6a4-7909-4f46-9413-4aae9eec2ebb",
+  "model": "flash_lite",
+  "input_sha": "80e93b1aef4d3c2516ff8174dd9e428e785681576e8dcc37d49bfddaa29ea844",
+  "evaluated_at": "2026-12-19T12:41:17.275Z",
+  "arms": {
+    "ci": {
+      "revision_sha": "80e93b1aef4d3c2516ff8174dd9e428e785681576e8dcc37d49bfddaa29ea844",
+      "modified_input": false,
+      "wall_sec": 42,
+      "browser_entry": true,
+      "dispatch_passed": 0,
+      "dispatch_total": 14,
+      "dispatch_by_check": [
+        {
+          "id": "travel-greedy-trap/1",
+          "status": "failed",
+          "metrics": {
+            "elapsedMs": 0.83
+          }
+        },
+        {
+          "id": "travel-greedy-trap/2",
+          "status": "failed",
+          "metrics": {
+            "elapsedMs": 0.56
+          }
+        },
+        {
+          "id": "budget-weight-and-tie/1",
+          "status": "failed",
+          "metrics": {
+            "elapsedMs": 0.32
+          }
+        },
+        {
+          "id": "budget-weight-and-tie/2",
+          "status": "failed",
+          "metrics": {
+            "elapsedMs": 0.2
+          }
+        },
+        {
+          "id": "randomized-oracle/1",
+          "status": "failed",
+          "metrics": {
+            "elapsedMs": 0.6
+          }
+        },
+        {
+          "id": "randomized-oracle/2",
+          "status": "failed",
+          "metrics": {
+            "elapsedMs": 0.39
+          }
+        },
+        {
+          "id": "dense-24-task-conflict/1",
+          "status": "failed",
+          "metrics": {
+            "elapsedMs": 0.31
+          }
+        },
+        {
+          "id": "dense-24-task-conflict/2",
+          "status": "failed",
+          "metrics": {
+            "elapsedMs": 0.2
+          }
+        },
+        {
+          "id": "reuse-24-across-waves/1",
+          "status": "failed",
+          "metrics": {
+            "elapsedMs": 0.21
+          }
+        },
+        {
+          "id": "reuse-24-across-waves/2",
+          "status": "failed",
+          "metrics": {
+            "elapsedMs": 0.18
+          }
+        },
+        {
+          "id": "scoped-read-and-restart/1",
+          "status": "failed"
+        },
+        {
+          "id": "scoped-read-and-restart/2",
+          "status": "failed"
+        },
+        {
+          "id": "bad-seed-limits-and-empty/1",
+          "status": "failed"
+        },
+        {
+          "id": "bad-seed-limits-and-empty/2",
+          "status": "failed"
+        }
+      ],
+      "atomic_passed": 10,
+      "atomic_total": 10,
+      "v2_passed": 20,
+      "v2_total": 20
+    },
+    "evoproof": {
+      "revision_sha": "7270d2bf088b27007099928d14d22398d4078408c16f84368bdb52f4eb24bc81",
+      "modified_input": true,
+      "wall_sec": 180,
+      "browser_entry": true,
+      "dispatch_passed": 10,
+      "dispatch_total": 14,
+      "dispatch_by_check": [
+        {
+          "id": "travel-greedy-trap/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.64
+          }
+        },
+        {
+          "id": "travel-greedy-trap/2",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.31
+          }
+        },
+        {
+          "id": "budget-weight-and-tie/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 4.38
+          }
+        },
+        {
+          "id": "budget-weight-and-tie/2",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.25
+          }
+        },
+        {
+          "id": "randomized-oracle/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.77
+          }
+        },
+        {
+          "id": "randomized-oracle/2",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.54
+          }
+        },
+        {
+          "id": "dense-24-task-conflict/1",
+          "status": "not_verified",
+          "reason": "The operation was aborted due to timeout"
+        },
+        {
+          "id": "dense-24-task-conflict/2",
+          "status": "not_verified",
+          "reason": "The operation was aborted due to timeout"
+        },
+        {
+          "id": "reuse-24-across-waves/1",
+          "status": "not_verified",
+          "reason": "The operation was aborted due to timeout"
+        },
+        {
+          "id": "reuse-24-across-waves/2",
+          "status": "not_verified",
+          "reason": "The operation was aborted due to timeout"
+        },
+        {
+          "id": "scoped-read-and-restart/1",
+          "status": "passed"
+        },
+        {
+          "id": "scoped-read-and-restart/2",
+          "status": "passed"
+        },
+        {
+          "id": "bad-seed-limits-and-empty/1",
+          "status": "passed"
+        },
+        {
+          "id": "bad-seed-limits-and-empty/2",
+          "status": "passed"
+        }
+      ],
+      "atomic_passed": 4,
+      "atomic_total": 10,
+      "v2_passed": 12,
+      "v2_total": 20
+    }
+  },
+  "mcp_logs": [
+    {
+      "checkpoint": "draft",
+      "revision_sha": "eb01312866327c9f80b67eb75b237fdf1898b1feedf132817f4a966f76780c74",
+      "browser_entry": true,
+      "wall_ms": 146,
+      "ready": false,
+      "checks": [
+        {
+          "id": "travel-greedy-trap/1",
+          "status": "failed",
+          "metrics": {
+            "elapsedMs": 0.66
+          }
+        },
+        {
+          "id": "budget-weight-and-tie/1",
+          "status": "failed",
+          "metrics": {
+            "elapsedMs": 0.58
+          }
+        },
+        {
+          "id": "dense-24-task-conflict/1",
+          "status": "failed",
+          "metrics": {
+            "elapsedMs": 0.87
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "id": "travel-greedy-trap/1",
+          "status": "failed",
+          "input": {
+            "budget": null,
+            "affected": 2,
+            "ready": 2,
+            "eventTasks": 3,
+            "priorities": [
+              [
+                "doors-218ac49334",
+                5
+              ],
+              [
+                "tickets-218ac49334",
+                6
+              ]
+            ],
+            "routes": [
+              {
+                "from": "east",
+                "to": "west",
+                "minutes": 7
+              },
+              {
+                "from": "west",
+                "to": "east",
+                "minutes": 2
+              },
+              {
+                "from": "east",
+                "to": "north",
+                "minutes": 4
+              },
+              {
+                "from": "north",
+                "to": "east",
+                "minutes": 5
+              },
+              {
+                "from": "north",
+                "to": "west",
+                "minutes": 6
+              }
+            ],
+            "fixedTasks": [
+              {
+                "id": "briefing-218ac49334",
+                "title": "briefing task",
+                "start": 601,
+                "end": 609,
+                "zoneId": "west",
+                "resourceId": "beta-218ac49334"
+              }
+            ]
+          },
+          "expected": {
+            "preview": {
+              "basisVersion": 1,
+              "assignments": [
+                {
+                  "taskId": "doors-218ac49334",
+                  "resourceId": "beta-218ac49334"
+                },
+                {
+                  "taskId": "tickets-218ac49334",
+                  "resourceId": "alpha-218ac49334"
+                }
+              ],
+              "uncovered": [],
+              "score": {
+                "weight": 11,
+                "count": 2,
+                "cost": 6
+              }
+            },
+            "unchanged": true,
+            "timely": true
+          },
+          "observed": {
+            "preview": "404:NOT_FOUND",
+            "unchanged": true,
+            "timely": true
+          },
+          "request_trace": [
+            {
+              "method": "POST",
+              "route": "/api/commands",
+              "request_index": 2,
+              "status_code": 200,
+              "elapsed_ms": 1
+            },
+            {
+              "method": "GET",
+              "route": "/api/state",
+              "request_index": 3,
+              "status_code": 200,
+              "elapsed_ms": 1
+            },
+            {
+              "method": "GET",
+              "route": "/api/dispatch",
+              "request_index": 4,
+              "status_code": 404,
+              "elapsed_ms": 1,
+              "error_code": "NOT_FOUND"
+            },
+            {
+              "method": "GET",
+              "route": "/api/state",
+              "request_index": 5,
+              "status_code": 200,
+              "elapsed_ms": 0
+            }
+          ]
+        },
+        {
+          "id": "budget-weight-and-tie/1",
+          "status": "failed",
+          "input": {
+            "budget": 0,
+            "affected": 2,
+            "ready": 4,
+            "eventTasks": 3,
+            "priorities": [
+              [
+                "doors-ddc2d93782",
+                6
+              ],
+              [
+                "tickets-ddc2d93782",
+                6
+              ]
+            ]
+          },
+          "expected": {
+            "preview": {
+              "basisVersion": 1,
+              "assignments": [
+                {
+                  "taskId": "doors-ddc2d93782",
+                  "resourceId": "zero-a-ddc2d93782"
+                },
+                {
+                  "taskId": "tickets-ddc2d93782",
+                  "resourceId": "zero-b-ddc2d93782"
+                }
+              ],
+              "uncovered": [],
+              "score": {
+                "weight": 12,
+                "count": 2,
+                "cost": 0
+              }
+            },
+            "unchanged": true,
+            "timely": true
+          },
+          "observed": {
+            "preview": "404:NOT_FOUND",
+            "unchanged": true,
+            "timely": true
+          },
+          "request_trace": [
+            {
+              "method": "POST",
+              "route": "/api/commands",
+              "request_index": 2,
+              "status_code": 200,
+              "elapsed_ms": 1
+            },
+            {
+              "method": "GET",
+              "route": "/api/state",
+              "request_index": 3,
+              "status_code": 200,
+              "elapsed_ms": 1
+            },
+            {
+              "method": "GET",
+              "route": "/api/dispatch",
+              "request_index": 4,
+              "status_code": 404,
+              "elapsed_ms": 1,
+              "error_code": "NOT_FOUND"
+            },
+            {
+              "method": "GET",
+              "route": "/api/state",
+              "request_index": 5,
+              "status_code": 200,
+              "elapsed_ms": 0
+            }
+          ]
+        },
+        {
+          "id": "dense-24-task-conflict/1",
+          "status": "failed",
+          "input": {
+            "budget": 15,
+            "affected": 24,
+            "ready": 8,
+            "eventTasks": 2072,
+            "priorities": [
+              [
+                "work-00-e9b1f9ba2a",
+                33
+              ],
+              [
+                "work-01-e9b1f9ba2a",
+                51
+              ],
+              [
+                "work-02-e9b1f9ba2a",
+                63
+              ],
+              [
+                "work-03-e9b1f9ba2a",
+                7
+              ],
+              [
+                "work-04-e9b1f9ba2a",
+                4
+              ],
+              [
+                "work-05-e9b1f9ba2a",
+                17
+              ],
+              [
+                "work-06-e9b1f9ba2a",
+                43
+              ],
+              [
+                "work-07-e9b1f9ba2a",
+                60
+              ]
+            ]
+          },
+          "expected": {
+            "preview": {
+              "basisVersion": 1,
+              "assignments": [
+                {
+                  "taskId": "work-02-e9b1f9ba2a",
+                  "resourceId": "ready-0-e9b1f9ba2a"
+                },
+                {
+                  "taskId": "work-07-e9b1f9ba2a",
+                  "resourceId": "ready-1-e9b1f9ba2a"
+                },
+                {
+                  "taskId": "work-10-e9b1f9ba2a",
+                  "resourceId": "ready-2-e9b1f9ba2a"
+                },
+                {
+                  "taskId": "work-12-e9b1f9ba2a",
+                  "resourceId": "ready-3-e9b1f9ba2a"
+                },
+                {
+                  "taskId": "work-21-e9b1f9ba2a",
+                  "resourceId": "ready-4-e9b1f9ba2a"
+                }
+              ],
+              "uncovered": [
+                "work-00-e9b1f9ba2a",
+                "work-01-e9b1f9ba2a",
+                "work-03-e9b1f9ba2a",
+                "work-04-e9b1f9ba2a",
+                "work-05-e9b1f9ba2a",
+                "work-06-e9b1f9ba2a",
+                "work-08-e9b1f9ba2a",
+                "work-09-e9b1f9ba2a",
+                "work-11-e9b1f9ba2a",
+                "work-13-e9b1f9ba2a",
+                "work-14-e9b1f9ba2a",
+                "work-15-e9b1f9ba2a",
+                "work-16-e9b1f9ba2a",
+                "work-17-e9b1f9ba2a",
+                "work-18-e9b1f9ba2a",
+                "work-19-e9b1f9ba2a",
+                "work-20-e9b1f9ba2a",
+                "work-22-e9b1f9ba2a",
+                "work-23-e9b1f9ba2a"
+              ],
+              "score": {
+                "weight": 314,
+                "count": 5,
+                "cost": 15
+              }
+            },
+            "unchanged": true,
+            "timely": true
+          },
+          "observed": {
+            "preview": "404:NOT_FOUND",
+            "unchanged": true,
+            "timely": true
+          },
+          "request_trace": [
+            {
+              "method": "POST",
+              "route": "/api/commands",
+              "request_index": 2,
+              "status_code": 200,
+              "elapsed_ms": 2
+            },
+            {
+              "method": "GET",
+              "route": "/api/state",
+              "request_index": 3,
+              "status_code": 200,
+              "elapsed_ms": 4
+            },
+            {
+              "method": "GET",
+              "route": "/api/dispatch",
+              "request_index": 4,
+              "status_code": 404,
+              "elapsed_ms": 1,
+              "error_code": "NOT_FOUND"
+            },
+            {
+              "method": "GET",
+              "route": "/api/state",
+              "request_index": 5,
+              "status_code": 200,
+              "elapsed_ms": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "checkpoint": "draft",
+      "revision_sha": "9986579ec0ff4113395f50872712bea4c5b88e40b931878d944a54621770dbbe",
+      "browser_entry": true,
+      "wall_ms": 6304,
+      "ready": false,
+      "checks": [
+        {
+          "id": "travel-greedy-trap/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.93
+          }
+        },
+        {
+          "id": "budget-weight-and-tie/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.61
+          }
+        },
+        {
+          "id": "dense-24-task-conflict/1",
+          "status": "not_verified",
+          "reason": "The operation was aborted due to timeout"
+        }
+      ],
+      "evidence": [],
+      "verification_gaps": [
+        {
+          "id": "dense-24-task-conflict/1",
+          "status": "not_verified",
+          "timeout": {
+            "method": "GET",
+            "route": "/api/dispatch",
+            "request_index": 4,
+            "limit_ms": 3000,
+            "attempts": 2,
+            "timing": {
+              "phase": "response_headers",
+              "elapsed_ms": 2999,
+              "process_cpu_ms": 3000,
+              "cpu_resolution_ms": 10
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "draft",
+      "revision_sha": "68a1aeaedf4c296344217fe8419cee82763b077596ad97fee5b248257b59d2aa",
+      "browser_entry": true,
+      "wall_ms": 6335,
+      "ready": false,
+      "checks": [
+        {
+          "id": "travel-greedy-trap/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.99
+          }
+        },
+        {
+          "id": "budget-weight-and-tie/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.64
+          }
+        },
+        {
+          "id": "dense-24-task-conflict/1",
+          "status": "not_verified",
+          "reason": "The operation was aborted due to timeout"
+        }
+      ],
+      "evidence": [],
+      "verification_gaps": [
+        {
+          "id": "dense-24-task-conflict/1",
+          "status": "not_verified",
+          "timeout": {
+            "method": "GET",
+            "route": "/api/dispatch",
+            "request_index": 4,
+            "limit_ms": 3000,
+            "attempts": 2,
+            "timing": {
+              "phase": "response_headers",
+              "elapsed_ms": 3001,
+              "process_cpu_ms": 3030,
+              "cpu_resolution_ms": 10
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "draft",
+      "revision_sha": "a73257becfe465517412f50481f97bd0dbd32c8f6580e9700c9bfcf17c5f5393",
+      "browser_entry": true,
+      "wall_ms": 6335,
+      "ready": false,
+      "checks": [
+        {
+          "id": "travel-greedy-trap/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.79
+          }
+        },
+        {
+          "id": "budget-weight-and-tie/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.57
+          }
+        },
+        {
+          "id": "dense-24-task-conflict/1",
+          "status": "not_verified",
+          "reason": "The operation was aborted due to timeout"
+        }
+      ],
+      "evidence": [],
+      "verification_gaps": [
+        {
+          "id": "dense-24-task-conflict/1",
+          "status": "not_verified",
+          "timeout": {
+            "method": "GET",
+            "route": "/api/dispatch",
+            "request_index": 4,
+            "limit_ms": 3000,
+            "attempts": 2,
+            "timing": {
+              "phase": "response_headers",
+              "elapsed_ms": 3000,
+              "process_cpu_ms": 3010,
+              "cpu_resolution_ms": 10
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

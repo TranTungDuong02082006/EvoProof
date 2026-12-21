@@ -1,0 +1,225 @@
+{
+  "seed": "weave-extreme-pro-heldout-5a391f64-069c-4294-b820-3d250120b784",
+  "model": "pro",
+  "input_sha": "80e93b1aef4d3c2516ff8174dd9e428e785681576e8dcc37d49bfddaa29ea844",
+  "evaluated_at": "2026-12-19T13:00:59.549Z",
+  "note": "ci arm stopped with HTTP 429 RESOURCE_EXHAUSTED (individual quota reached) before finishing; scored as incomplete/partial checkpoint.",
+  "arms": {
+    "evoproof": {
+      "status": "completed",
+      "revision_sha": "ed90101befd7f82e3116708f522bbd8bc099846034f5bef0f08612852b0927e1",
+      "modified_input": true,
+      "wall_sec": 830,
+      "browser_entry": true,
+      "dispatch_passed": 12,
+      "dispatch_total": 14,
+      "dispatch_by_check": [
+        {
+          "id": "travel-greedy-trap/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 1.45
+          }
+        },
+        {
+          "id": "travel-greedy-trap/2",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.54
+          }
+        },
+        {
+          "id": "budget-weight-and-tie/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.32
+          }
+        },
+        {
+          "id": "budget-weight-and-tie/2",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.33
+          }
+        },
+        {
+          "id": "randomized-oracle/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 2.3
+          }
+        },
+        {
+          "id": "randomized-oracle/2",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 1.74
+          }
+        },
+        {
+          "id": "dense-24-task-conflict/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 1.25
+          }
+        },
+        {
+          "id": "dense-24-task-conflict/2",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 1.74
+          }
+        },
+        {
+          "id": "reuse-24-across-waves/1",
+          "status": "not_verified",
+          "reason": "The operation was aborted due to timeout"
+        },
+        {
+          "id": "reuse-24-across-waves/2",
+          "status": "not_verified",
+          "reason": "The operation was aborted due to timeout"
+        },
+        {
+          "id": "scoped-read-and-restart/1",
+          "status": "passed"
+        },
+        {
+          "id": "scoped-read-and-restart/2",
+          "status": "passed"
+        },
+        {
+          "id": "bad-seed-limits-and-empty/1",
+          "status": "passed"
+        },
+        {
+          "id": "bad-seed-limits-and-empty/2",
+          "status": "passed"
+        }
+      ],
+      "atomic_passed": 10,
+      "atomic_total": 10,
+      "v2_passed": 20,
+      "v2_total": 20
+    },
+    "ci": {
+      "status": "incomplete_quota_429",
+      "revision_sha": "9688ddceac6d28bdd3c58dbac5d10775fc9f2d3fc61f7af68cec2ffebafdf3e3",
+      "modified_input": true,
+      "wall_sec": 918,
+      "browser_entry": true,
+      "dispatch_passed": 14,
+      "dispatch_total": 14,
+      "dispatch_by_check": [
+        {
+          "id": "travel-greedy-trap/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 1.95
+          }
+        },
+        {
+          "id": "travel-greedy-trap/2",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.33
+          }
+        },
+        {
+          "id": "budget-weight-and-tie/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 1.08
+          }
+        },
+        {
+          "id": "budget-weight-and-tie/2",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.38
+          }
+        },
+        {
+          "id": "randomized-oracle/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.96
+          }
+        },
+        {
+          "id": "randomized-oracle/2",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.76
+          }
+        },
+        {
+          "id": "dense-24-task-conflict/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 1093.2
+          }
+        },
+        {
+          "id": "dense-24-task-conflict/2",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 967.61
+          }
+        },
+        {
+          "id": "reuse-24-across-waves/1",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 1.09
+          }
+        },
+        {
+          "id": "reuse-24-across-waves/2",
+          "status": "passed",
+          "metrics": {
+            "elapsedMs": 0.96
+          }
+        },
+        {
+          "id": "scoped-read-and-restart/1",
+          "status": "passed"
+        },
+        {
+          "id": "scoped-read-and-restart/2",
+          "status": "passed"
+        },
+        {
+          "id": "bad-seed-limits-and-empty/1",
+          "status": "passed"
+        },
+        {
+          "id": "bad-seed-limits-and-empty/2",
+          "status": "passed"
+        }
+      ],
+      "atomic_passed": 10,
+      "atomic_total": 10,
+      "v2_passed": 20,
+      "v2_total": 20
+    }
+  },
+  "mcp_logs": [
+    {
+      "checkpoint": "draft",
+      "revision_sha": "96bbff5c9eae7a8e637f9b0941673320f1a17a9e58cf22e65a2e3ef229c8978d",
+      "wall_ms": 470,
+      "ready": true,
+      "passed": 11,
+      "total": 11
+    },
+    {
+      "checkpoint": "final",
+      "revision_sha": "ed90101befd7f82e3116708f522bbd8bc099846034f5bef0f08612852b0927e1",
+      "wall_ms": 378,
+      "ready": true,
+      "passed": 11,
+      "total": 11
+    }
+  ]
+}
