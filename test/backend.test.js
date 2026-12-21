@@ -273,3 +273,108 @@ test('remote expires late work without executing a fixture', async t => {
   assert.equal(result.report, undefined);
   assert.equal(executed, 0);
 });
+
+test('remote runs bounded concurrent jobs without double-executing polled in-flight jobs', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'evoproof-concurrent-jobs-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const store = createDiskStore(directory);
+  let active = 0;
+  let peak = 0;
+  const starts = new Map();
+  const jobs = createJobService({
+    store, runnerVersion: 'node-test', maxConcurrent: 3, maxPending: 16,
+    verifier: {
+      async verify(input) {
+        starts.set(input.run_id, (starts.get(input.run_id) ?? 0) + 1);
+        active++;
+        peak = Math.max(peak, active);
+        await wait(60);
+        active--;
+        return {
+          fixture_id: input.fixture_id, base_sha: input.base_sha, candidate_sha: input.candidate_sha,
+          contract_version: input.contract_version, check_pack_version: input.check_pack_version,
+          checks: [{ id: 'idempotency', status: 'passed', observed: 'ok' }],
+        };
+      },
+    },
+  });
+  const basePayload = {
+    ...fixture('fixed'), type: 'assessment', issue_key: 'EVO-1', check_pack_version: CHECK_PACK_VERSION,
+    deadline_ms: Date.now() + 30_000,
+  };
+  const submissions = await Promise.all(Array.from({ length: 6 }, () => {
+    const id = randomUUID();
+    return jobs.submit(permitted, permitted, { ...basePayload, run_id: id, attempt_id: id });
+  }));
+  // Poll mid-flight and resubmit first job with reordered keys; neither may duplicate execution.
+  await wait(15);
+  await Promise.all(submissions.map(sub => jobs.lookup(permitted, sub.job_id, false)));
+  const firstPayload = {
+    deadline_ms: basePayload.deadline_ms, check_pack_version: CHECK_PACK_VERSION,
+    attempt_id: submissions[0].attempt_id, run_id: submissions[0].run_id,
+    issue_key: 'EVO-1', type: 'assessment', contract_version: basePayload.contract_version,
+    candidate_sha: basePayload.candidate_sha, base_sha: basePayload.base_sha, fixture_id: basePayload.fixture_id,
+  };
+  const resubmitted = await jobs.submit(permitted, permitted, firstPayload);
+  assert.equal(resubmitted.job_id, submissions[0].job_id);
+  for (const sub of submissions) {
+    let view;
+    for (let i = 0; i < 40; i++) {
+      view = await jobs.lookup(permitted, sub.job_id, true);
+      if (view.status === 'completed') break;
+      await wait(15);
+    }
+    assert.equal(view.status, 'completed');
+  }
+  assert.equal(peak, 3);
+  assert.ok([...starts.values()].every(count => count === 1));
+});
+
+test('remote recovers unfinished jobs and expires overdue jobs on restart', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'evoproof-recover-jobs-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const store = createDiskStore(directory);
+  const makePersisted = (id, status, deadline_ms) => ({
+    job_id: id,
+    installation: permitted,
+    status,
+    created_at: new Date().toISOString(),
+    input: {
+      ...fixture('fixed'), type: 'assessment', issue_key: 'EVO-1', check_pack_version: CHECK_PACK_VERSION,
+      run_id: randomUUID(), attempt_id: randomUUID(), deadline_ms,
+    },
+  });
+  const liveId = '1'.repeat(64);
+  const overdueId = '2'.repeat(64);
+  await store.write(liveId, makePersisted(liveId, 'running', Date.now() + 30_000), { create: true });
+  await store.write(overdueId, makePersisted(overdueId, 'queued', Date.now() - 10), { create: true });
+
+  const executed = [];
+  const restarted = createJobService({
+    store, runnerVersion: 'node-test',
+    verifier: {
+      async verify(input) {
+        executed.push(input.run_id);
+        return {
+          fixture_id: input.fixture_id, base_sha: input.base_sha, candidate_sha: input.candidate_sha,
+          contract_version: input.contract_version, check_pack_version: input.check_pack_version,
+          checks: [{ id: 'idempotency', status: 'passed', observed: 'recovered' }],
+        };
+      },
+    },
+  });
+  const summary = await restarted.recover();
+  assert.deepEqual(summary, { recovered: 1, expired: 1 });
+
+  let liveView;
+  for (let i = 0; i < 30; i++) {
+    liveView = await restarted.lookup(permitted, liveId, true);
+    if (liveView.status === 'completed') break;
+    await wait(10);
+  }
+  assert.equal(liveView.status, 'completed');
+  assert.equal(liveView.report.checks[0].observed, 'recovered');
+  const overdueView = await restarted.lookup(permitted, overdueId, true);
+  assert.equal(overdueView.status, 'timed_out');
+  assert.equal(executed.length, 1);
+});

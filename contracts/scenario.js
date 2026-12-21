@@ -79,7 +79,8 @@ export function validPull(target, snapshot = false) {
 }
 
 const originalPayment = Object.freeze({ paymentId: 'checkout-1', amount: 2500 });
-const freshPayment = Object.freeze({ paymentId: 'checkout-2', amount: 2500 });
+// Use a distinct amount for the fresh payment so candidates that alias or hardcode the first amount fail.
+const freshPayment = Object.freeze({ paymentId: 'checkout-2', amount: 3100 });
 const capturePhases = ['initial', 'retry', 'fresh'];
 const boundedText = value => typeof value === 'string' && value.length > 0 && value.length <= 128;
 const money = value => Number.isSafeInteger(value) && value >= 0;

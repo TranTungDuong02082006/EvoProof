@@ -189,6 +189,9 @@ test('a failing PR backlog condition surfaces its counterexample and blocks appr
   const verdict = page.getByRole('status', { name: 'Review verdict' });
   await expect(verdict).toContainText('Expected 1 capture, observed 2');
   await expect(verdict).toContainText('different receipt');
+  const ledger = verdict.getByRole('table', { name: 'Observed payment ledger' });
+  await expect(ledger).toBeVisible();
+  await expect(ledger.locator('tbody tr')).toHaveCount(2);
   await expect(verdict.getByRole('link', { name: 'Open PR #2' })).toHaveAttribute('href', 'https://github.com/example/billing/pull/2');
   await expect(page.getByRole('radio', { name: /^Approve/ })).toBeDisabled();
 });
@@ -207,5 +210,14 @@ test('a single capture with the wrong amount blocks approval and exposes the amo
   await expect(verdict).toContainText('Request changes');
   await expect(verdict).toContainText('Requested 2500, captured 2501.');
   await expect(verdict).not.toContainText('different receipt');
+  await expect(page.getByRole('radio', { name: /^Approve/ })).toBeDisabled();
+});
+
+test('a duplicate fresh payment capture surfaces an explicit count mismatch and blocks approval', async ({ page }) => {
+  await page.goto('/?mock=1&view=passport&scenario=pull-fresh-captures');
+  const verdict = page.getByRole('status', { name: 'Review verdict' });
+  await expect(verdict).toContainText('Request changes');
+  await expect(verdict).toContainText('Expected 1 fresh payment capture, observed 2.');
+  await expect(verdict.getByRole('table', { name: 'Observed payment ledger' }).locator('tbody tr')).toHaveCount(3);
   await expect(page.getByRole('radio', { name: /^Approve/ })).toBeDisabled();
 });

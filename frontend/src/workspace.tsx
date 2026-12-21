@@ -180,6 +180,7 @@ function PullVerdict({ run }: { run: Assessment }) {
     return request && request.amount !== capture.amount;
   });
   const amountRequest = amountMismatch?.phase === 'fresh' ? trace?.input.freshPayment : trace?.input.payment;
+  const ledgerRows = Array.isArray(trace?.ledger) ? trace.ledger : [];
   return <section className={`notice ${run.verdict === 'ready_to_review' ? '' : 'warning'}`} aria-label="Review verdict" role="status">
     <strong>{run.verdict === 'request_changes' ? 'Request changes' : run.verdict === 'ready_to_review' ?
       'Ready for review' : run.verdict === 'stale' ? 'Stale evidence' : 'Not verified'}</strong>
@@ -189,11 +190,24 @@ function PullVerdict({ run }: { run: Assessment }) {
         <p>Expected {String(trace.expected.retryCaptures)} capture, observed {String(trace.observed.retryCaptures)}.</p>}
       {trace.observed.sameReceipt !== trace.expected.sameReceipt && <p>The retry returned a different receipt.</p>}
       {amountMismatch && <p>Requested {amountRequest?.amount}, captured {String(amountMismatch.amount)}.</p>}
+      {trace.expected.freshCaptures !== undefined && trace.observed.freshCaptures !== trace.expected.freshCaptures &&
+        <p>Expected {String(trace.expected.freshCaptures)} fresh payment capture, observed {String(trace.observed.freshCaptures)}.</p>}
       {trace.observed.freshProvider !== trace.expected.freshProvider &&
         <p>The fresh payment should use {String(trace.expected.freshProvider)}. The ledger shows {String(trace.observed.freshProvider ?? 'no capture')}.</p>}
       {trace.observed.freshReceiptMatches === false && <p>The fresh payment receipt does not match its capture.</p>}
       {Number(trace.observed.unexpectedCaptures) > 0 && <p>The ledger includes a capture for a different payment.</p>}
-      <details><summary>Observed payment evidence</summary><pre>{JSON.stringify({
+      {ledgerRows.length > 0 && <div className="table-scroll"><table className="comparison-table" aria-label="Observed payment ledger">
+        <thead><tr><th>Phase</th><th>Provider</th><th>Payment</th><th>Amount</th><th>Receipt</th><th>Ack lost</th></tr></thead>
+        <tbody>{ledgerRows.map((entry, index) => <tr key={`${String(entry.receiptId ?? index)}-${index}`}>
+          <td>{String(entry.phase ?? '—')}</td>
+          <td><code>{String(entry.provider ?? '—')}</code></td>
+          <td><code>{String(entry.paymentId ?? '—')}</code></td>
+          <td>{String(entry.amount ?? '—')}</td>
+          <td><code>{String(entry.receiptId ?? '—')}</code></td>
+          <td>{entry.acknowledgementLost === true ? 'Yes' : entry.acknowledgementLost === false ? 'No' : '—'}</td>
+        </tr>)}</tbody>
+      </table></div>}
+      <details><summary>Raw payment evidence JSON</summary><pre>{JSON.stringify({
         ledger: trace.ledger, receipts: trace.receipts,
       }, null, 2)}</pre></details>
     </>}

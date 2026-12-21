@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { availableParallelism } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createJobService, createDiskStore, RequestError } from './jobs.js';
@@ -73,8 +74,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     onProbeError: event => console.error(JSON.stringify(event)),
   });
   const store = createDiskStore(resolve(process.env.EVO_JOB_DIR ?? '.evoproof/jobs'));
-  const jobs = createJobService({ store, verifier, runnerVersion: image });
+  const parsedConcurrency = Number.parseInt(process.env.EVO_MAX_CONCURRENT ?? '', 10);
+  const maxConcurrent = Number.isInteger(parsedConcurrency) && parsedConcurrency >= 1 && parsedConcurrency <= 16
+    ? parsedConcurrency : Math.max(1, Math.min(4, availableParallelism()));
+  const jobs = createJobService({ store, verifier, runnerVersion: image, maxConcurrent });
+  const recovery = await jobs.recover();
   createRemoteServer({ authenticate, jobs, pullSource }).listen(Number(process.env.PORT ?? 8080), () => {
-    console.info('EvoProof remote listening');
+    console.info('EvoProof remote listening', { maxConcurrent, ...recovery });
   });
 }

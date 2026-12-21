@@ -45,14 +45,16 @@ export function createAssurance({ store, jira, enqueue, resolvePull, now = Date.
   const runningKey = runId => `run:${runId}:running`;
   const decisionKey = runId => `run:${runId}:decision`;
 
-  async function issueFor(issueKey) {
+  async function issueFor(issueKey, cache) {
     assert(typeof issueKey === 'string' && issuePattern.test(issueKey));
-    return jira.issue(issueKey);
+    if (!cache) return jira.issue(issueKey);
+    if (!cache.has(issueKey)) cache.set(issueKey, jira.issue(issueKey));
+    return cache.get(issueKey);
   }
 
-  async function isStale(issue, approved) {
+  async function isStale(issue, approved, issueCache) {
     if (!approved) return false;
-    const backlog = approved.backlog_issue_key ? await issueFor(approved.backlog_issue_key) : undefined;
+    const backlog = approved.backlog_issue_key ? await issueFor(approved.backlog_issue_key, issueCache) : undefined;
     if (approved.source_kind === 'github_pr') {
       const current = parseScenario(backlog?.description);
       return approved.check_pack_version !== PAYMENT_PACK || sourceDigest(issue) !== approved.issue_digest ||
@@ -81,8 +83,18 @@ export function createAssurance({ store, jira, enqueue, resolvePull, now = Date.
     return { ...parseScenario(backlog.description), source_url: backlog.url, pull_url: pull.url };
   }
 
-  async function pullFor(url, includeSnapshot = false) {
+  async function pullFor(url, includeSnapshot = false, cache) {
     assert(resolvePull, 'pull_unavailable');
+    if (cache && !includeSnapshot) {
+      if (!cache.has(url)) {
+        cache.set(url, (async () => {
+          const target = await resolvePull(url, false);
+          assert(validPull(target, false) && target.url === url, 'source_mismatch');
+          return target;
+        })());
+      }
+      return cache.get(url);
+    }
     const target = await resolvePull(url, includeSnapshot);
     assert(validPull(target, includeSnapshot) && target.url === url, 'source_mismatch');
     return target;
@@ -214,30 +226,46 @@ export function createAssurance({ store, jira, enqueue, resolvePull, now = Date.
     };
   }
 
+  async function evaluateRunFreshness(issue, record, active, { issueCache, pullCache } = {}) {
+    const outdatedPack = Boolean(record.pull) && record.check_pack_version !== PAYMENT_PACK;
+    const contractMismatch = outdatedPack || active?.version !== record.contract_version;
+    const stalePromise = isStale(issue, record.contract, issueCache);
+    if (!record.pull || contractMismatch) {
+      return { record, stale: (await stalePromise) || contractMismatch, freshnessUnavailable: false };
+    }
+    // Check Jira staleness and live GitHub PR head concurrently.
+    const [sourceStale, pullOutcome] = await Promise.all([
+      stalePromise,
+      pullFor(record.pull.url, false, pullCache)
+        .then(target => ({ ok: true, target }))
+        .catch(() => ({ ok: false })),
+    ]);
+    if (sourceStale) return { record, stale: true, freshnessUnavailable: false };
+    if (!pullOutcome.ok) return { record, stale: false, freshnessUnavailable: true };
+    const headChanged = ['repository_id', 'base_sha', 'head_sha']
+      .some(field => pullOutcome.target[field] !== record.pull[field]);
+    return { record, stale: headChanged, freshnessUnavailable: false };
+  }
+
   async function approvedRun(issue, runId) {
     assert(typeof runId === 'string' && runPattern.test(runId));
-    const record = await store.get(requestKey(issue, runId));
+    const [record, active] = await Promise.all([store.get(requestKey(issue, runId)), store.get(policyKey(issue))]);
     assert(record && record.installation_id === issue.installation_id, 'not_found');
-    const active = await store.get(policyKey(issue));
-    const sourceStale = await isStale(issue, record.contract);
-    const outdatedPack = Boolean(record.pull) && record.check_pack_version !== PAYMENT_PACK;
-    let stale = sourceStale || outdatedPack || active?.version !== record.contract_version;
-    let freshnessUnavailable = false;
-    if (record.pull && !stale) {
-      try {
-        const target = await pullFor(record.pull.url);
-        stale = ['repository_id', 'base_sha', 'head_sha'].some(field => target[field] !== record.pull[field]);
-      } catch {
-        freshnessUnavailable = true;
-      }
-    }
-    return { record, stale, freshnessUnavailable };
+    return evaluateRunFreshness(issue, record, active);
   }
 
   async function assessment({ issue_key, run_id }) {
     const issue = await issueFor(issue_key);
-    const { record, stale, freshnessUnavailable } = await approvedRun(issue, run_id);
-    const persisted = await store.get(finalKey(run_id));
+    assert(typeof run_id === 'string' && runPattern.test(run_id));
+    const [record, active, persisted, runningState, decision] = await Promise.all([
+      store.get(requestKey(issue, run_id)),
+      store.get(policyKey(issue)),
+      store.get(finalKey(run_id)),
+      store.get(runningKey(run_id)),
+      store.get(decisionKey(run_id)),
+    ]);
+    assert(record && record.installation_id === issue.installation_id, 'not_found');
+    const { stale, freshnessUnavailable } = await evaluateRunFreshness(issue, record, active);
     const outdatedPaymentPack = record.pull && record.check_pack_version !== PAYMENT_PACK;
     let terminal = persisted ?? (now() >= record.deadline_ms
       ? { status: 'timed_out', error: 'timeout' } : null);
@@ -257,34 +285,42 @@ export function createAssurance({ store, jira, enqueue, resolvePull, now = Date.
       type: record.type, base_sha: record.base_sha, candidate_sha: record.candidate_sha,
       contract_version: record.contract_version, check_pack_version: record.check_pack_version,
       created_at: record.created_at,
-      status: terminal?.status ?? await store.get(runningKey(run_id)) ?? 'queued',
+      status: terminal?.status ?? runningState ?? 'queued',
       report: terminal?.report ?? null,
       error: terminal?.error ?? null,
       stale,
-      decision: await store.get(decisionKey(run_id)) ?? null,
+      decision: decision ?? null,
       evidence_status: terminal?.status === 'completed' && !outdatedPaymentPack ? 'available' : 'not_verified',
     };
   }
 
   async function history({ issue_key, cursor }) {
     const issue = await issueFor(issue_key);
-    const page = await store.list(`${issueScope(issue)}:run:`, cursor);
-    const visible = [];
-    for (const run of page.values) {
+    const [page, active] = await Promise.all([
+      store.list(`${issueScope(issue)}:run:`, cursor),
+      store.get(policyKey(issue)),
+    ]);
+    const issueCache = new Map([[issue.key, Promise.resolve(issue)]]);
+    const pullCache = new Map();
+    const entries = await Promise.all(page.values.map(async run => {
+      if (!run || run.installation_id !== issue.installation_id || !runPattern.test(run.run_id)) return null;
       try {
-        const { stale } = await approvedRun(issue, run.run_id);
-        const terminal = await store.get(finalKey(run.run_id));
-        visible.push({
+        const [{ stale }, terminal] = await Promise.all([
+          evaluateRunFreshness(issue, run, active, { issueCache, pullCache }),
+          store.get(finalKey(run.run_id)),
+        ]);
+        const status = terminal?.status ?? (now() >= run.deadline_ms
+          ? 'timed_out' : await store.get(runningKey(run.run_id)) ?? 'queued');
+        return {
           run_id: run.run_id, type: run.type, candidate_sha: run.candidate_sha,
-          contract_version: run.contract_version, created_at: run.created_at, stale,
-          status: terminal?.status ?? (now() >= run.deadline_ms
-            ? 'timed_out' : await store.get(runningKey(run.run_id)) ?? 'queued'),
-        });
+          contract_version: run.contract_version, created_at: run.created_at, stale, status,
+        };
       } catch (error) {
-        if (!(error instanceof DomainError) || !['denied', 'not_found'].includes(error.code)) throw error;
+        if (error instanceof DomainError && ['denied', 'not_found'].includes(error.code)) return null;
+        throw error;
       }
-    }
-    return { items: visible, cursor: page.cursor ?? null };
+    }));
+    return { items: entries.filter(Boolean), cursor: page.cursor ?? null };
   }
 
   async function review({ issue_key, run_id, decision, rationale = '' }) {
@@ -352,13 +388,17 @@ function matchesReport(run, result) {
     checksAreValid(report.checks);
 }
 
-export function createConsumer({ store, remote, now = Date.now, wait, onError = console.error }) {
+export function createConsumer({
+  store, remote, now = Date.now, wait, onError = console.error,
+  pollDelaysMs = [250, 500, 1000, 2000, 3000],
+}) {
   return async function consume({ key, run_id }) {
     if (await store.get(`run:${run_id}:terminal`)) return;
     const run = await store.get(key);
     if (!run || run.run_id !== run_id) return;
     const terminalKey = `run:${run_id}:terminal`;
     let jobId;
+    let attempt = 0;
     while (now() < run.deadline_ms) {
       try {
         if (!jobId) {
@@ -400,7 +440,9 @@ export function createConsumer({ store, remote, now = Date.now, wait, onError = 
       } catch (error) {
         onError('Assurance attempt pending', { run_id, code: error.code });
       }
-      await wait(Math.min(3000, Math.max(0, run.deadline_ms - now())));
+      const delayMs = pollDelaysMs[Math.min(attempt, pollDelaysMs.length - 1)];
+      attempt++;
+      await wait(Math.min(delayMs, Math.max(0, run.deadline_ms - now())));
     }
     await store.create(terminalKey, { status: 'timed_out', error: 'timeout' });
   };

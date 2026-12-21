@@ -64,32 +64,45 @@ function probeStderr(stderr) {
     .slice(0, 2048) || null;
 }
 
-export function createVerifier({ runProbe = localProbe, timeoutMs = 4000, onProbeError, pullSource } = {}) {
+export function createVerifier({ runProbe = localProbe, timeoutMs = 4000, onProbeError, pullSource, parallelProbes = true } = {}) {
   function probeFor({ run_id = null, attempt_id = null }) {
-    return async function probe(revision, name, mutated = false, payment) {
+    async function runOne(revision, name, mutated = false, payment) {
       const started = Date.now();
       try {
         const raw = await withSnapshot(revision, mutated, directory =>
           runProbe({ directory, probe: name, timeoutMs, payment }));
         const result = payment ? evaluatePaymentEvidence(raw, payment) : raw;
         if (!['passed', 'failed'].includes(result?.status) || typeof result.observed !== 'string') {
-          return unavailable('Probe returned unsupported output');
+          return { result: unavailable('Probe returned unsupported output') };
         }
-        return { ...result, duration_ms: Date.now() - started };
+        return { result: { ...result, duration_ms: Date.now() - started } };
       } catch (error) {
         const duration_ms = Date.now() - started;
         const timed_out = error?.killed === true;
-        onProbeError?.({
-          event: 'verifier_probe_failed', run_id, attempt_id, probe: name,
-          revision_sha: revision.sha, mutated, duration_ms, timed_out,
-          exit_code: Number.isInteger(error?.code) ? error.code : null,
-          error_code: typeof error?.code === 'string' ? error.code : null,
-          error_name: typeof error?.name === 'string' ? error.name : null,
-          signal: error?.signal ?? null, stderr: probeStderr(error?.stderr),
-        });
-        return { ...unavailable(timed_out ? 'Probe timed out' : 'Probe could not finish'), duration_ms };
+        return {
+          result: { ...unavailable(timed_out ? 'Probe timed out' : 'Probe could not finish'), duration_ms },
+          errorEvent: {
+            event: 'verifier_probe_failed', run_id, attempt_id, probe: name,
+            revision_sha: revision.sha, mutated, duration_ms, timed_out,
+            exit_code: Number.isInteger(error?.code) ? error.code : null,
+            error_code: typeof error?.code === 'string' ? error.code : null,
+            error_name: typeof error?.name === 'string' ? error.name : null,
+            signal: error?.signal ?? null, stderr: probeStderr(error?.stderr),
+          },
+        };
       }
-    };
+    }
+    async function probeBatch(specs) {
+      const outcomes = parallelProbes
+        ? await Promise.all(specs.map(spec => runOne(...spec)))
+        : await specs.reduce(async (accPromise, spec) => [...await accPromise, await runOne(...spec)], Promise.resolve([]));
+      // Emit error diagnostics in deterministic check order even when probes run concurrently.
+      for (const outcome of outcomes) {
+        if (outcome.errorEvent) onProbeError?.(outcome.errorEvent);
+      }
+      return outcomes.map(outcome => outcome.result);
+    }
+    return { probeBatch };
   }
 
   function evidence(id, criterion, revision, result, extra = {}) {
@@ -100,12 +113,11 @@ export function createVerifier({ runProbe = localProbe, timeoutMs = 4000, onProb
     if (!pullSource || !validScenario(input.scenario)) throw new Error('Unsupported payment scenario');
     const source = await pullSource.load(input.installation_id, input.pull);
     const revision = { sha: input.candidate_sha, files: { [PAYMENT_FILE]: source } };
-    const probe = probeFor(input);
-    const checks = [];
-    for (const [id, criterion] of Object.entries(PAYMENT_CHECKS)) {
-      const result = await probe(revision, id, false, paymentExpectation(input.scenario, id));
-      checks.push(evidence(id, criterion, revision, result, { kind: 'behavior', file: PAYMENT_FILE }));
-    }
+    const { probeBatch } = probeFor(input);
+    const entries = Object.entries(PAYMENT_CHECKS);
+    const results = await probeBatch(entries.map(([id]) => [revision, id, false, paymentExpectation(input.scenario, id)]));
+    const checks = entries.map(([id, criterion], index) =>
+      evidence(id, criterion, revision, results[index], { kind: 'behavior', file: PAYMENT_FILE }));
     return { fixture_id: 'github-payment', base_sha: input.base_sha, candidate_sha: input.candidate_sha,
       contract_version: input.contract_version, check_pack_version: PAYMENT_PACK, source_digest: input.source_digest,
       scenario_digest: input.scenario_digest, pull: input.pull, checks };
@@ -114,18 +126,22 @@ export function createVerifier({ runProbe = localProbe, timeoutMs = 4000, onProb
   async function verify(input) {
     if (input.source_kind === 'github_pr') return verifyPayment(input);
     const { fixture_id, base_sha, candidate_sha, contract_version } = input;
-    const probe = probeFor(input);
+    const { probeBatch } = probeFor(input);
     const base = revisionBySha(base_sha);
     const candidate = revisionBySha(candidate_sha);
     if (fixture_id !== FIXTURE_ID || !base || !candidate) throw new Error('Unsupported fixture revision');
-    const baselineSuite = await probe(base, 'suite');
-    const candidateSuite = await probe(candidate, 'suite');
-    const behavior = await probe(candidate, 'idempotency');
+    const [baselineSuite, candidateSuite, behavior] = await probeBatch([
+      [base, 'suite'],
+      [candidate, 'suite'],
+      [candidate, 'idempotency'],
+    ]);
     let mutation = unavailable('A green candidate and a supported guard are required');
     const markerCount = candidate.files['billing.ts'].split(guard).length - 1;
     if (candidateSuite.status === 'passed' && behavior.status === 'passed' && markerCount === 1) {
-      const mutatedSuite = await probe(candidate, 'suite', true);
-      const witness = await probe(candidate, 'idempotency', true);
+      const [mutatedSuite, witness] = await probeBatch([
+        [candidate, 'suite', true],
+        [candidate, 'idempotency', true],
+      ]);
       if (witness.status === 'failed') {
         if (mutatedSuite.status === 'failed') {
           mutation = { status: 'passed', observed: 'Fixture tests rejected the behavior-changing mutant' };
@@ -156,25 +172,26 @@ export function createVerifier({ runProbe = localProbe, timeoutMs = 4000, onProb
 
   async function stress(input) {
     const { base_sha, trial_shas, contract_version } = input;
-    const probe = probeFor(input);
+    const { probeBatch } = probeFor(input);
     const base = revisionBySha(base_sha);
     const trials = Array.isArray(trial_shas) ? trial_shas.map(revisionBySha) : [];
     if (!base || trials.length !== 2 || trials.some(trial => !trial) || trial_shas[0] === trial_shas[1]) {
       throw new Error('Two different supported trial revisions are required');
     }
-    const results = [];
-    for (const revision of trials) {
-      results.push({
-        revision_sha: revision.sha,
-        changed_modules: Object.keys(revision.files).filter(file =>
-          file.endsWith('.ts') && !file.endsWith('.test.ts') && base.files[file] !== revision.files[file]),
-        checks: [
-          evidence('baseline-behavior', CRITERIA.idempotency, revision, await probe(revision, 'idempotency')),
-          evidence('backlog-acceptance', CRITERIA.backlog, revision, await probe(revision, 'backlog')),
-          evidence('boundary', CRITERIA.boundary, revision, architecture(revision)),
-        ],
-      });
-    }
+    const probeResults = await probeBatch(trials.flatMap(revision => [
+      [revision, 'idempotency'],
+      [revision, 'backlog'],
+    ]));
+    const results = trials.map((revision, index) => ({
+      revision_sha: revision.sha,
+      changed_modules: Object.keys(revision.files).filter(file =>
+        file.endsWith('.ts') && !file.endsWith('.test.ts') && base.files[file] !== revision.files[file]),
+      checks: [
+        evidence('baseline-behavior', CRITERIA.idempotency, revision, probeResults[index * 2]),
+        evidence('backlog-acceptance', CRITERIA.backlog, revision, probeResults[index * 2 + 1]),
+        evidence('boundary', CRITERIA.boundary, revision, architecture(revision)),
+      ],
+    }));
     return {
       base_sha, contract_version, check_pack_version: CHECK_PACK_VERSION,
       criterion: CRITERIA.backlog, trial_source: 'pre-authored',

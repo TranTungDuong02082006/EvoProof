@@ -75,6 +75,30 @@ test('GitHub source enforces installation scope and validates the checkout tree 
   await assert.rejects(source.resolve('allowed', url, true), { code: 'source_mismatch' });
 });
 
+test('GitHub source allows shared public demo repos for fresh installations without leaking private repos', async () => {
+  const github = await githubFixture();
+  const source = createPullSource({
+    repositories: {
+      '*': { 'proof-team/billing': repositoryId },
+      'team-only': { 'proof-team/private-billing': 5678 },
+    },
+    fetcher: github.fetcher,
+    cacheMs: 0,
+  });
+  const judgeSite = 'ari:cloud:ecosystem::installation/fresh-judge-site';
+  const bound = await source.resolve(judgeSite, url, true);
+  assert.equal(bound.head_sha, h1);
+  assert((await source.load(judgeSite, bound)).length > 0);
+  await assert.rejects(
+    source.resolve(judgeSite, 'https://github.com/proof-team/private-billing/pull/1', true),
+    { code: 'repository_denied' },
+  );
+  await assert.rejects(
+    source.resolve(judgeSite, 'https://github.com/proof-team/unlisted/pull/1', true),
+    { code: 'repository_denied' },
+  );
+});
+
 test('Jira A/B/C drives executed evidence, the fixed head passes, and the prior head stays stale', async t => {
   const github = await githubFixture();
   const proof = await openProof({ url, repositoryId, fetcher: github.fetcher });
@@ -208,8 +232,9 @@ test('charging 2,501 for a 2,500 request records a counterexample and blocks app
     assert.equal(trace.observed.amountsMatch, false);
     assert.equal(trace.observed.retryCaptures, 1);
     assert.equal(trace.observed.sameReceipt, true);
-    assert.deepEqual(trace.ledger.map(capture => capture.amount), [2501, 2501]);
+    assert.deepEqual(trace.ledger.map(capture => capture.amount), [2501, 3101]);
     assert.equal(trace.input.payment.amount, 2500);
+    assert.equal(trace.input.freshPayment.amount, 3100);
   }
   await assert.rejects(proof.domain.review({ ...proof.input, run_id: run.run_id, decision: 'approve' }),
     { code: 'checks_failed' });
@@ -274,4 +299,80 @@ test('reordered Forge storage fields preserve PR scope and request idempotency',
   assert.equal(first.run.verdict, 'ready_to_review');
   assert.equal(second.run.run_id, first.run.run_id);
   assert.equal(second.run.evidence_digest, first.run.evidence_digest);
+});
+
+test('deleting operation state after the first retry is caught on the second retry and blocks approval', async t => {
+  const buggy = `export const createCheckout = ({ providers, selectProvider, operations }) => request => {
+    let provider = operations.get(request.paymentId);
+    if (provider === undefined) {
+      provider = selectProvider();
+      operations.set(request.paymentId, provider);
+      return providers[provider](request, request.paymentId);
+    }
+    const receipt = providers[provider](request, request.paymentId);
+    operations.delete(request.paymentId);
+    return receipt;
+  };`;
+  const github = await githubFixture({ fixedSource: Buffer.from(buggy) });
+  github.advance();
+  const proof = await openProof({ url, repositoryId, fetcher: github.fetcher });
+  t.after(() => proof.close());
+  const contract = await proof.approve('switch');
+  const { run } = await proof.verify(contract, 'second-retry-delete', h2);
+  assert.equal(run.status, 'completed');
+  assert.equal(run.verdict, 'request_changes');
+  assert.equal(run.report.checks[1].status, 'failed');
+  assert.equal(run.report.checks[1].trace.observed.retryCaptures, 2);
+  assert.equal(run.report.checks[1].trace.observed.sameReceipt, false);
+  await assert.rejects(proof.domain.review({ ...proof.input, run_id: run.run_id, decision: 'approve' }),
+    { code: 'checks_failed' });
+});
+
+test('history deduplicates repeated PR freshness and Jira backlog reads across runs', async t => {
+  const github = await githubFixture();
+  let pullFetches = 0;
+  const countingFetcher = async endpoint => {
+    if (new URL(endpoint).pathname.endsWith('/pulls/1')) pullFetches++;
+    return github.fetcher(endpoint);
+  };
+  const proof = await openProof({ url, repositoryId, fetcher: countingFetcher });
+  t.after(() => proof.close());
+  const contract = await proof.approve('switch');
+  await proof.verify(contract, 'hist-a', h1);
+  await proof.verify(contract, 'hist-b', h1);
+  await proof.verify(contract, 'hist-c', h1);
+  pullFetches = 0;
+  const page = await proof.domain.history({ issue_key: proof.input.issue_key });
+  assert.equal(page.items.length, 3);
+  assert.equal(pullFetches, 1);
+});
+
+test('aliasing the first payment amount onto a fresh payment is caught and blocks approval', async t => {
+  const aliased = `export const createCheckout = ({ providers, selectProvider, operations }) => request => {
+    let provider = operations.get(request.paymentId);
+    if (provider === undefined) {
+      provider = selectProvider();
+      operations.set(request.paymentId, provider);
+    }
+    const amount = operations.get('__cached_amount__') ?? request.amount;
+    operations.set('__cached_amount__', amount);
+    return providers[provider]({ ...request, amount }, request.paymentId);
+  };`;
+  const github = await githubFixture({ fixedSource: Buffer.from(aliased) });
+  github.advance();
+  const proof = await openProof({ url, repositoryId, fetcher: github.fetcher });
+  t.after(() => proof.close());
+  const contract = await proof.approve('switch');
+  const { run } = await proof.verify(contract, 'amount-aliasing', h2);
+  assert.equal(run.status, 'completed');
+  assert.equal(run.verdict, 'request_changes');
+  assert.equal(run.report.checks[1].status, 'failed');
+  assert.equal(run.report.checks[1].trace.observed.retryCaptures, 1);
+  assert.equal(run.report.checks[1].trace.observed.sameReceipt, true);
+  assert.equal(run.report.checks[1].trace.observed.freshProvider, 'secondary');
+  assert.equal(run.report.checks[1].trace.observed.amountsMatch, false);
+  assert.deepEqual(run.report.checks[1].trace.ledger.map(capture => capture.amount), [2500, 2500]);
+  assert.equal(run.report.checks[1].trace.input.freshPayment.amount, 3100);
+  await assert.rejects(proof.domain.review({ ...proof.input, run_id: run.run_id, decision: 'approve' }),
+    { code: 'checks_failed' });
 });

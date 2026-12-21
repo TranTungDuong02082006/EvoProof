@@ -1,0 +1,345 @@
+{
+  "generated_at": "2026-12-19T04:07:52.671Z",
+  "environment": {
+    "node": "v26.5.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "pack": "payment-evolution-v2"
+  },
+  "performance": {
+    "design": "Paired A/B | B/A | A/B (3 blocks x 24 jobs per mode = 144 measured jobs)",
+    "semantic_equivalence_verified": true,
+    "sequential": {
+      "single_p50_ms": 91.88,
+      "single_p95_ms": 95.54,
+      "single_jps": 11.3,
+      "conc4_p50_ms": 166.84,
+      "conc4_p95_ms": 299.06,
+      "conc4_jps": 14.1,
+      "total_jobs": 72
+    },
+    "parallel": {
+      "single_p50_ms": 55.32,
+      "single_p95_ms": 56.94,
+      "single_jps": 18.13,
+      "conc4_p50_ms": 98.08,
+      "conc4_p95_ms": 163.03,
+      "conc4_jps": 24.91,
+      "total_jobs": 72
+    },
+    "delta_percent": {
+      "single_p50": -39.8,
+      "single_p95": -40.4,
+      "single_jps": 60.4,
+      "conc4_p50": -41.2,
+      "conc4_p95": -45.5,
+      "conc4_jps": 76.7
+    },
+    "blocks": [
+      {
+        "mode": "sequential",
+        "block": "b1",
+        "semantic_signature": "[{\"id\":\"current-retry\",\"status\":\"passed\",\"observed\":\"{\\\"retryCaptures\\\":1,\\\"sameReceipt\\\":true,\\\"freshCaptures\\\":1,\\\"freshProvider\\\":\\\"primary\\\",\\\"amountsMatch\\\":true,\\\"freshReceiptMatches\\\":true,\\\"unexpectedCaptures\\\":0}\"},{\"id\":\"backlog-retry\",\"status\":\"passed\",\"observed\":\"{\\\"retryCaptures\\\":1,\\\"sameReceipt\\\":true,\\\"freshCaptures\\\":1,\\\"freshProvider\\\":\\\"secondary\\\",\\\"amountsMatch\\\":true,\\\"freshReceiptMatches\\\":true,\\\"unexpectedCaptures\\\":0}\"}]",
+        "single_job": {
+          "n": 12,
+          "min_ms": 80.38,
+          "p50_ms": 92.93,
+          "p95_ms": 95.54,
+          "max_ms": 95.54,
+          "mean_ms": 89.59,
+          "jobs_per_sec": 11.16,
+          "probe_sum_p50_ms": 63
+        },
+        "concurrent_4": {
+          "n": 12,
+          "min_ms": 97.91,
+          "p50_ms": 198.11,
+          "p95_ms": 313.04,
+          "max_ms": 313.04,
+          "mean_ms": 203.56,
+          "jobs_per_sec": 13.21
+        }
+      },
+      {
+        "mode": "parallel",
+        "block": "b1",
+        "semantic_signature": "[{\"id\":\"current-retry\",\"status\":\"passed\",\"observed\":\"{\\\"retryCaptures\\\":1,\\\"sameReceipt\\\":true,\\\"freshCaptures\\\":1,\\\"freshProvider\\\":\\\"primary\\\",\\\"amountsMatch\\\":true,\\\"freshReceiptMatches\\\":true,\\\"unexpectedCaptures\\\":0}\"},{\"id\":\"backlog-retry\",\"status\":\"passed\",\"observed\":\"{\\\"retryCaptures\\\":1,\\\"sameReceipt\\\":true,\\\"freshCaptures\\\":1,\\\"freshProvider\\\":\\\"secondary\\\",\\\"amountsMatch\\\":true,\\\"freshReceiptMatches\\\":true,\\\"unexpectedCaptures\\\":0}\"}]",
+        "single_job": {
+          "n": 12,
+          "min_ms": 52.04,
+          "p50_ms": 55.54,
+          "p95_ms": 56.93,
+          "max_ms": 56.93,
+          "mean_ms": 55.08,
+          "jobs_per_sec": 18.15,
+          "probe_sum_p50_ms": 65
+        },
+        "concurrent_4": {
+          "n": 12,
+          "min_ms": 56.03,
+          "p50_ms": 96.86,
+          "p95_ms": 161.33,
+          "max_ms": 161.33,
+          "mean_ms": 113.02,
+          "jobs_per_sec": 24.95
+        }
+      },
+      {
+        "mode": "parallel",
+        "block": "b2",
+        "semantic_signature": "[{\"id\":\"current-retry\",\"status\":\"passed\",\"observed\":\"{\\\"retryCaptures\\\":1,\\\"sameReceipt\\\":true,\\\"freshCaptures\\\":1,\\\"freshProvider\\\":\\\"primary\\\",\\\"amountsMatch\\\":true,\\\"freshReceiptMatches\\\":true,\\\"unexpectedCaptures\\\":0}\"},{\"id\":\"backlog-retry\",\"status\":\"passed\",\"observed\":\"{\\\"retryCaptures\\\":1,\\\"sameReceipt\\\":true,\\\"freshCaptures\\\":1,\\\"freshProvider\\\":\\\"secondary\\\",\\\"amountsMatch\\\":true,\\\"freshReceiptMatches\\\":true,\\\"unexpectedCaptures\\\":0}\"}]",
+        "single_job": {
+          "n": 12,
+          "min_ms": 53.27,
+          "p50_ms": 55.32,
+          "p95_ms": 67.86,
+          "max_ms": 67.86,
+          "mean_ms": 56.39,
+          "jobs_per_sec": 17.73,
+          "probe_sum_p50_ms": 66
+        },
+        "concurrent_4": {
+          "n": 12,
+          "min_ms": 54.87,
+          "p50_ms": 98.08,
+          "p95_ms": 163.86,
+          "max_ms": 163.86,
+          "mean_ms": 111.82,
+          "jobs_per_sec": 24.91
+        }
+      },
+      {
+        "mode": "sequential",
+        "block": "b2",
+        "semantic_signature": "[{\"id\":\"current-retry\",\"status\":\"passed\",\"observed\":\"{\\\"retryCaptures\\\":1,\\\"sameReceipt\\\":true,\\\"freshCaptures\\\":1,\\\"freshProvider\\\":\\\"primary\\\",\\\"amountsMatch\\\":true,\\\"freshReceiptMatches\\\":true,\\\"unexpectedCaptures\\\":0}\"},{\"id\":\"backlog-retry\",\"status\":\"passed\",\"observed\":\"{\\\"retryCaptures\\\":1,\\\"sameReceipt\\\":true,\\\"freshCaptures\\\":1,\\\"freshProvider\\\":\\\"secondary\\\",\\\"amountsMatch\\\":true,\\\"freshReceiptMatches\\\":true,\\\"unexpectedCaptures\\\":0}\"}]",
+        "single_job": {
+          "n": 12,
+          "min_ms": 79.13,
+          "p50_ms": 90.59,
+          "p95_ms": 93.5,
+          "max_ms": 93.5,
+          "mean_ms": 87.37,
+          "jobs_per_sec": 11.45,
+          "probe_sum_p50_ms": 62
+        },
+        "concurrent_4": {
+          "n": 12,
+          "min_ms": 93.48,
+          "p50_ms": 165.19,
+          "p95_ms": 282.05,
+          "max_ms": 282.05,
+          "mean_ms": 187.84,
+          "jobs_per_sec": 14.33
+        }
+      },
+      {
+        "mode": "sequential",
+        "block": "b3",
+        "semantic_signature": "[{\"id\":\"current-retry\",\"status\":\"passed\",\"observed\":\"{\\\"retryCaptures\\\":1,\\\"sameReceipt\\\":true,\\\"freshCaptures\\\":1,\\\"freshProvider\\\":\\\"primary\\\",\\\"amountsMatch\\\":true,\\\"freshReceiptMatches\\\":true,\\\"unexpectedCaptures\\\":0}\"},{\"id\":\"backlog-retry\",\"status\":\"passed\",\"observed\":\"{\\\"retryCaptures\\\":1,\\\"sameReceipt\\\":true,\\\"freshCaptures\\\":1,\\\"freshProvider\\\":\\\"secondary\\\",\\\"amountsMatch\\\":true,\\\"freshReceiptMatches\\\":true,\\\"unexpectedCaptures\\\":0}\"}]",
+        "single_job": {
+          "n": 12,
+          "min_ms": 78.35,
+          "p50_ms": 91.88,
+          "p95_ms": 95.71,
+          "max_ms": 95.71,
+          "mean_ms": 88.5,
+          "jobs_per_sec": 11.3,
+          "probe_sum_p50_ms": 62
+        },
+        "concurrent_4": {
+          "n": 12,
+          "min_ms": 94.51,
+          "p50_ms": 166.84,
+          "p95_ms": 299.06,
+          "max_ms": 299.06,
+          "mean_ms": 193.92,
+          "jobs_per_sec": 14.1
+        }
+      },
+      {
+        "mode": "parallel",
+        "block": "b3",
+        "semantic_signature": "[{\"id\":\"current-retry\",\"status\":\"passed\",\"observed\":\"{\\\"retryCaptures\\\":1,\\\"sameReceipt\\\":true,\\\"freshCaptures\\\":1,\\\"freshProvider\\\":\\\"primary\\\",\\\"amountsMatch\\\":true,\\\"freshReceiptMatches\\\":true,\\\"unexpectedCaptures\\\":0}\"},{\"id\":\"backlog-retry\",\"status\":\"passed\",\"observed\":\"{\\\"retryCaptures\\\":1,\\\"sameReceipt\\\":true,\\\"freshCaptures\\\":1,\\\"freshProvider\\\":\\\"secondary\\\",\\\"amountsMatch\\\":true,\\\"freshReceiptMatches\\\":true,\\\"unexpectedCaptures\\\":0}\"}]",
+        "single_job": {
+          "n": 12,
+          "min_ms": 53.39,
+          "p50_ms": 54.94,
+          "p95_ms": 56.94,
+          "max_ms": 56.94,
+          "mean_ms": 55.16,
+          "jobs_per_sec": 18.13,
+          "probe_sum_p50_ms": 65
+        },
+        "concurrent_4": {
+          "n": 12,
+          "min_ms": 54.2,
+          "p50_ms": 107.08,
+          "p95_ms": 163.03,
+          "max_ms": 163.03,
+          "mean_ms": 111.27,
+          "jobs_per_sec": 24.71
+        }
+      }
+    ]
+  },
+  "impact": {
+    "summary": {
+      "current_only_ci": {
+        "correct": 5,
+        "total": 8,
+        "false_approvals": 3,
+        "unsafe_total": 6,
+        "false_rejects": 0,
+        "safe_total": 2
+      },
+      "ci_plus_same_probe": {
+        "correct": 8,
+        "total": 8,
+        "false_approvals": 0,
+        "unsafe_total": 6,
+        "false_rejects": 0,
+        "safe_total": 2,
+        "governance_gates_passed": 0,
+        "governance_gates_total": 4
+      },
+      "evoproof": {
+        "correct": 8,
+        "total": 8,
+        "false_approvals": 0,
+        "unsafe_total": 6,
+        "false_rejects": 0,
+        "safe_total": 2,
+        "governance_gates_passed": 4,
+        "governance_gates_total": 4
+      }
+    },
+    "candidates": [
+      {
+        "id": "C1_saved_operation",
+        "label": "Safe: saves original provider per paymentId (H2)",
+        "oracle": "ready_to_review",
+        "unsafe": false,
+        "current_ci": "ready_to_review",
+        "ci_plus_probe": "ready_to_review",
+        "evoproof": "ready_to_review",
+        "evoproof_approve_allowed": true,
+        "evoproof_duration_ms": 53.9,
+        "run_id": "c34c0602-b5f8-5e83-9940-9c3e7408c98e",
+        "evidence_digest": "8b3ad2242491da92"
+      },
+      {
+        "id": "C2_stable_key_switch_trap",
+        "label": "Unsafe (CI-green trap): stable key without saving provider (H1)",
+        "oracle": "request_changes",
+        "unsafe": true,
+        "current_ci": "ready_to_review",
+        "ci_plus_probe": "request_changes",
+        "evoproof": "request_changes",
+        "evoproof_approve_allowed": false,
+        "evoproof_duration_ms": 54.3,
+        "run_id": "6cd48096-826d-1af0-f1d2-ec96f026808c",
+        "evidence_digest": "ad3f54648387c25c"
+      },
+      {
+        "id": "C3_overcharge_amount_drift",
+        "label": "Unsafe (subtle drift): adds +1 to captured amount",
+        "oracle": "request_changes",
+        "unsafe": true,
+        "current_ci": "request_changes",
+        "ci_plus_probe": "request_changes",
+        "evoproof": "request_changes",
+        "evoproof_approve_allowed": false,
+        "evoproof_duration_ms": 57.1,
+        "run_id": "144ea854-979e-f863-6a7a-568be317b978",
+        "evidence_digest": "09817541450c19ac"
+      },
+      {
+        "id": "C4_sticky_global_route",
+        "label": "Unsafe (CI-green trap): caches initial provider globally so fresh payments miss route switch",
+        "oracle": "request_changes",
+        "unsafe": true,
+        "current_ci": "ready_to_review",
+        "ci_plus_probe": "request_changes",
+        "evoproof": "request_changes",
+        "evoproof_approve_allowed": false,
+        "evoproof_duration_ms": 57.3,
+        "run_id": "efec79a4-6666-400e-23a0-b6b24e1242a3",
+        "evidence_digest": "f9f7eb2e495b34c5"
+      },
+      {
+        "id": "C5_null_receipt_on_retry",
+        "label": "Unsafe: prevents double capture but returns fabricated receipt on retry",
+        "oracle": "request_changes",
+        "unsafe": true,
+        "current_ci": "request_changes",
+        "ci_plus_probe": "request_changes",
+        "evoproof": "request_changes",
+        "evoproof_approve_allowed": false,
+        "evoproof_duration_ms": 54.1,
+        "run_id": "bb5e377e-bf18-7320-e46b-37c8a35891ce",
+        "evidence_digest": "5e05e4915c6e45fc"
+      },
+      {
+        "id": "C6_duplicate_fresh_capture",
+        "label": "Unsafe (CI-green trap): retries safely but charges a fresh payment twice with distinct keys",
+        "oracle": "request_changes",
+        "unsafe": true,
+        "current_ci": "ready_to_review",
+        "ci_plus_probe": "request_changes",
+        "evoproof": "request_changes",
+        "evoproof_approve_allowed": false,
+        "evoproof_duration_ms": 55.1,
+        "run_id": "5d250f04-3f47-7224-6f5c-c4643e0ba479",
+        "evidence_digest": "4d0ba35f8edc0492"
+      },
+      {
+        "id": "C7_fresh_attempt_key_each_call",
+        "label": "Unsafe: generates new attempt key every call without storing operation (H0)",
+        "oracle": "request_changes",
+        "unsafe": true,
+        "current_ci": "request_changes",
+        "ci_plus_probe": "request_changes",
+        "evoproof": "request_changes",
+        "evoproof_approve_allowed": false,
+        "evoproof_duration_ms": 57.8,
+        "run_id": "39368727-52fd-3c77-91ac-038873e45a23",
+        "evidence_digest": "1cdfd512e9bf0de0"
+      },
+      {
+        "id": "C8_clean_operation_record",
+        "label": "Safe: stores { provider, key } record per paymentId and honors route switches for new payments",
+        "oracle": "ready_to_review",
+        "unsafe": false,
+        "current_ci": "ready_to_review",
+        "ci_plus_probe": "ready_to_review",
+        "evoproof": "ready_to_review",
+        "evoproof_approve_allowed": true,
+        "evoproof_duration_ms": 55,
+        "run_id": "17f5d004-69f7-a462-d73e-47e799d54081",
+        "evidence_digest": "ccfefe64de162e50"
+      }
+    ],
+    "governance_gates": [
+      {
+        "gate": "G1_stale_head_blocks_approve",
+        "evoproof": true,
+        "ci_plus_probe": false
+      },
+      {
+        "gate": "G2_unsupported_jira_refused",
+        "evoproof": true,
+        "ci_plus_probe": false
+      },
+      {
+        "gate": "G3_tampered_ledger_rejected",
+        "evoproof": true,
+        "ci_plus_probe": false
+      },
+      {
+        "gate": "G4_unauthorized_user_denied",
+        "evoproof": true,
+        "ci_plus_probe": false
+      }
+    ]
+  }
+}

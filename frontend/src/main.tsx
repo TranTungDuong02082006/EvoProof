@@ -13,6 +13,15 @@ import '@fontsource-variable/inter';
 import '@fontsource/ibm-plex-mono/latin-400.css';
 import './style.css';
 
+const scenarioTemplate = [
+  'Scenario: capture-ack-lost',
+  'Provider at retry: switch',
+  'Max captures: 1',
+  'Same receipt: true',
+  'Fresh payment provider: current',
+  'Mode: required',
+].join('\n');
+
 const pages: Record<WorkspaceView, { label: string; title: string; description: string }> = {
   contract: { label: 'Contract', title: 'Engineering Contract', description: 'Agree on the requirements. Choose the revision. Start with a clear scope.' },
   passport: { label: 'Passport', title: 'Evidence for your decision', description: 'Trace every finding to the exact revision and requirement it was checked against.' },
@@ -202,6 +211,12 @@ function App() {
       {client.current?.preview && <section className="card contract-card" aria-label="GitHub pull request contract">
         <h2>Verify a GitHub pull request</h2>
         {contract?.pull && <p><a href={contract.pull.url} target="_blank" rel="noreferrer">Open linked PR #{contract.pull.pr_number}</a></p>}
+        <details className="identity-details">
+          <summary><FileText size={15} />Supported Jira backlog scenario template<ChevronDown size={15} /></summary>
+          <p className="hint">Paste this block into the backlog Jira issue description. Change <code>Provider at retry</code> between <code>keep</code> and <code>switch</code>, or set <code>Mode: advisory</code>.</p>
+          <pre>{scenarioTemplate}</pre>
+          <CopyValue value={scenarioTemplate} label="Scenario template" />
+        </details>
         <form className="approval" onSubmit={previewPull}>
           <label className="field-label" htmlFor="pull-url">GitHub pull request URL</label>
           <input id="pull-url" type="url" required value={pullUrl} disabled={previewing}
@@ -216,7 +231,7 @@ function App() {
           {scenarioPreview.status === 'ready' ? <>
             <pre>{scenarioPreview.excerpt}</pre>
             <button type="button" disabled={previewing} onClick={() => void approvePull()}>Approve this scenario</button>
-          </> : <p role="status">Not verified. Add a supported retry scenario to the backlog issue and preview it again.</p>}
+          </> : <p role="status">Not verified. Ensure the backlog issue includes the supported fields (<code>Scenario: capture-ack-lost</code>, <code>Provider at retry: keep|switch</code>, <code>Max captures: 1</code>, <code>Same receipt: true</code>, <code>Fresh payment provider: current</code>) and preview it again.</p>}
         </div>}
         {contract?.pull && <form onSubmit={submit}>
           <button disabled={!ready || Boolean(busy) || Boolean(receipt)}>Verify latest PR commit</button>

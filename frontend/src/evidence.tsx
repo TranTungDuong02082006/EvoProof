@@ -11,7 +11,24 @@ const purposes: Record<string, string> = {
   boundary: 'Check that the billing domain does not import the payment provider implementation.',
   'baseline-behavior': 'Check that existing retry idempotency remains intact.',
   'backlog-acceptance': 'Check second-provider support while keeping the default route working.',
+  'current-retry': 'Verify that retrying after a lost acknowledgement keeps the same receipt and captures only once on the current provider.',
+  'backlog-retry': 'Verify the approved Jira backlog scenario (including provider routing changes) against the exact pull request head.',
 };
+
+function observedSummary(check: Evidence) {
+  if (!check.trace) return check.observed;
+  const o = check.trace.observed;
+  const e = check.trace.expected;
+  const parts = [
+    `Retry captures: ${String(o.retryCaptures ?? '?')}/${String(e.retryCaptures ?? '?')}`,
+    `Same receipt: ${o.sameReceipt === true ? 'yes' : 'no'}`,
+  ];
+  if (o.freshProvider !== undefined || e.freshProvider !== undefined) {
+    parts.push(`Fresh provider: ${String(o.freshProvider ?? 'none')} (expected ${String(e.freshProvider ?? '?')})`);
+  }
+  if (o.amountsMatch === false) parts.push('Amount mismatch detected');
+  return parts.join(' · ');
+}
 
 export function RevisionName({ sha, context }: { sha: string; context: EngineeringContext }) {
   const name = context.catalog.revisions.find(item => item.sha === sha)?.name;
@@ -46,7 +63,7 @@ export function EvidenceList({ checks }: { checks: Evidence[] }) {
       <span className="check-subtitle">{check.kind === 'confirmed_defect' ? 'Confirmed candidate defect' :
         check.kind === 'test_weakness' ? 'Test weakness · behavior-changing mutant survived' : check.criterion}</span></span>
       <StatusBadge status={check.status} /><ChevronDown size={16} className="evidence-chevron" aria-hidden="true" /></summary>
-    <div className="evidence-body"><p className="eyebrow">Observed result</p><p className="observed">{check.observed}</p>
+    <div className="evidence-body"><p className="eyebrow">Observed result</p><p className="observed">{observedSummary(check)}</p>
       {purposes[check.id] && <><p className="eyebrow">Check purpose</p><p>{purposes[check.id]}</p></>}
       <dl><dt>Criterion / rule</dt><dd><code className="rule">{check.criterion}</code></dd>
         <dt>Evaluated revision</dt><dd><CopyValue value={check.revision_sha} label={`${checkTitle(check)} evaluated revision`} /></dd>

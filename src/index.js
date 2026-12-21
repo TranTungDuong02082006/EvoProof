@@ -32,14 +32,27 @@ async function requestJira(path) {
   return response.json();
 }
 
+const siteBaseUrlCache = new Map();
+const siteBaseUrlTtlMs = 5 * 60_000;
+
+async function siteBaseUrl(installation) {
+  const cached = siteBaseUrlCache.get(installation);
+  if (cached && cached.expires > Date.now()) return cached.baseUrl;
+  const { baseUrl } = await requestJira(route`/rest/api/3/serverInfo`);
+  siteBaseUrlCache.set(installation, { baseUrl, expires: Date.now() + siteBaseUrlTtlMs });
+  return baseUrl;
+}
+
 const jira = {
   async issue(key) {
-    const value = await requestJira(route`/rest/api/3/issue/${key}?fields=summary,description,project`);
     const app = getAppContext();
     if (!app.installationAri) throw new DomainError('unavailable');
     const installation = typeof app.installationAri === 'string' ? app.installationAri : app.installationAri.toString();
     if (!installation.startsWith('ari:cloud:ecosystem::installation/')) throw new DomainError('unavailable');
-    const { baseUrl } = await requestJira(route`/rest/api/3/serverInfo`);
+    const [value, baseUrl] = await Promise.all([
+      requestJira(route`/rest/api/3/issue/${key}?fields=summary,description,project`),
+      siteBaseUrl(installation),
+    ]);
     return {
       id: value.id, key: value.key, installation_id: installation,
       url: jiraIssueUrl(baseUrl, value.key),
