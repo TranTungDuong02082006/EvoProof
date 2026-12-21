@@ -3,7 +3,8 @@
 - **Category:** Apps for Software Teams
 - **Bonus Track:** Best App with Atlassian MCP (`rovo:mcp`)
 - **Forge App ID:** `ari:cloud:ecosystem::app/ee035763-9705-4459-809a-e60f642b753d`
-- **Forge Installation Link:** `[PASTE PRODUCTION DISTRIBUTION LINK AFTER ENABLING SHARING]`
+- **Forge Production Version:** `2.5.0` (deployed from `main`, `forge lint`: 0 issues)
+- **Forge Installation Link:** `https://developer.atlassian.com/console/install/ee035763-9705-4459-809a-e60f642b753d?signature=AYABeI4%2BoLCkSiTlmHdxc%2BvUgEIAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBUv7C5lTxxQ%2B%2B8ojJdh0azQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDHeYgt6uQO3Mu3QXSQIBEIA7lh1aQGhYK3yAp6mistVdrad1b8kCQ0rmoTgQYf9saGAY7Z1sj8JiNCzDsof0iclj7jy7Ss2hKcfsNpgAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEHzcHs7LlPoVD0jwyseVWJAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMT%2BPxz6pcSArw6mE7AgEQgDupgr4T%2Fs9SK7TnOKF9cqLG8nwU3AtSzykkZDeHJMooKrkZQXzyvURrrp%2FbWMYErw7IrMB2vub6zVxGOAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAdVtdmMO7478FpM7QMl5lfYAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAydfRA6Tn%2Be29U%2BEdYCARCAOyhSfk%2BmOsO9vC%2FNiZD7aMlYU66Q83BVJBP1eU1Kn7QoaVi9ALjgeJpdHHR1%2BzGsyYNkz71V5xysShSmAgAAAAAMAAAQAAAAAAAAAAAAAAAAACCqx8ZojzVILOX1dobHrOv%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKZfiR4nni13IY%2FNBzPgRAGGse0KalOc2b2CzfBcxxPgq2AWFTxHUhsDciySB6fN5Nl5a4b1IWkAvPskJ13AF4zhsg%3D&product=jira`
 - **Demo Video (< 5 min, Public YouTube):** `[PASTE YOUTUBE URL]`
 - **Public Demo PR:** `https://github.com/TranTungDuong02082006/evoproof-payment-cloud-lab/pull/1`
 
@@ -61,10 +62,10 @@ Crucially, `review` / `approve` is **intentionally excluded from MCP** so coding
 
 ## Pre-Submit Operations Checklist (Before Dec 22, 2026 12:00 PM PT)
 
-- [ ] Push `main` (including allowlist fix, verifier optimization, UX polish, README, and benchmark/session evidence) to `origin/main`.
-- [ ] Rebuild `frontend/dist` and run `forge deploy -e production` with Node 24 (`EVO_REMOTE_URL=https://evoproof-runner-753d.malaysiawest.cloudapp.azure.com`).
-- [ ] Start Azure VM `evoproof-runner`, deploy latest `main` via `ops/scripts/deploy-remote.sh`, set `EVO_GITHUB_REPOSITORIES='{"*":{"trantungduong02082006/evoproof-payment-cloud-lab":1495801824}}'` in `/etc/evoproof/remote.env`, run `smoke-remote.sh` (6/6) and `check-sandbox.sh` (9/9).
-- [ ] Ensure runner uptime budget/schedule covers the entire **Judging Period (Jan 5 – Feb 3, 2027)**.
-- [ ] Enable **Forge Distribution Sharing** in Atlassian Developer Console and paste the production installation link above.
+- [x] Push `main` (including allowlist fix, verifier optimization, UX polish, README, and benchmark/session evidence) to `origin/main` (`5cb2dec`).
+- [x] Rebuild `frontend/dist` and run `forge deploy -e production` with Node 24 (`EVO_REMOTE_URL=https://evoproof-runner-753d.malaysiawest.cloudapp.azure.com`) — live at **`2.5.0`**.
+- [x] Start Azure VM `evoproof-runner` (resized to free-tier **`Standard_B2ats_v2`** + 2 GiB swapfile), deploy `5cb2dec`, set `EVO_MAX_CONCURRENT=1` and `EVO_GITHUB_REPOSITORIES='{"*":{"trantungduong02082006/evoproof-payment-cloud-lab":1495801824}}'`, verify `smoke-remote.sh` (**6/6**), `check-sandbox.sh` (**9/9**), and 3/3 live gVisor `runsc` jobs.
+- [x] Enable **Forge Distribution Sharing** in Atlassian Developer Console and paste the production installation link above.
+- [ ] Keep `evoproof-runner` running continuously through the **Judging Period (Jan 5 – Feb 3, 2027)**.
 - [ ] Install on an **independent Jira Cloud site** using the share link, verify H1 `keep` → H1 `switch` → H1 `stale` → H2 `switch` + Approve, and verify external MCP OAuth + denied-account `D1`.
 - [ ] Record and upload a public YouTube Demo Video (< 5 minutes) and submit on Devpost.

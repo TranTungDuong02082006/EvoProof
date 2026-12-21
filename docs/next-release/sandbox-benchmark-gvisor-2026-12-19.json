@@ -1,0 +1,78 @@
+{
+  "timestamp": "2026-12-19T10:36:14Z",
+  "environment": {
+    "cloud": "Azure (malaysiawest)",
+    "vm": "evoproof-runner (Standard_B2als_v2)",
+    "cpus": 2,
+    "kernel": "Linux 7.0.0-1020-azure",
+    "docker": "29.10.1",
+    "runtime": "runsc (gVisor release-20261207.0)",
+    "image": "node@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f",
+    "release_sha": "5cb2dec35b05ce455f96cd21c4b5f01816d3599b"
+  },
+  "results": {
+    "single_seq": {
+      "parallelProbes": false,
+      "maxConcurrent": 1,
+      "jobs": 3,
+      "passed": 3,
+      "p50_ms": 1369.1,
+      "p95_ms": 1376.9,
+      "wall_ms": 4001.4,
+      "jps": 0.75,
+      "errors": []
+    },
+    "single_par": {
+      "parallelProbes": true,
+      "maxConcurrent": 1,
+      "jobs": 3,
+      "passed": 3,
+      "p50_ms": 1074.2,
+      "p95_ms": 1122.2,
+      "wall_ms": 3229.8,
+      "jps": 0.93,
+      "errors": []
+    },
+    "conc8_max1": {
+      "parallelProbes": true,
+      "maxConcurrent": 1,
+      "jobs": 8,
+      "passed": 8,
+      "p50_ms": 4445.3,
+      "p95_ms": 8483.4,
+      "wall_ms": 8489.5,
+      "jps": 0.94,
+      "errors": []
+    },
+    "conc8_max2": {
+      "parallelProbes": true,
+      "maxConcurrent": 2,
+      "jobs": 8,
+      "passed": 7,
+      "p50_ms": 4168.2,
+      "p95_ms": 8121.8,
+      "wall_ms": 8127.5,
+      "jps": 0.98,
+      "errors": [
+        {
+          "probe": "current-retry",
+          "timed_out": false,
+          "exit_code": 125,
+          "duration_ms": 2141
+        }
+      ]
+    },
+    "conc8_max4": {
+      "parallelProbes": true,
+      "maxConcurrent": 4,
+      "jobs": 8,
+      "passed": 8,
+      "p50_ms": 4360.8,
+      "p95_ms": 7768.0,
+      "wall_ms": 7772.7,
+      "jps": 1.03,
+      "errors": []
+    }
+  },
+  "production_decision": "Set EVO_MAX_CONCURRENT=1 with parallelProbes=true on Standard_B2als_v2 (2 vCPU): 2 peak gVisor containers saturate both vCPUs cleanly with 0 errors and 91% of peak throughput, avoiding intermittent Docker exit_code 125 contention spikes."
+}
