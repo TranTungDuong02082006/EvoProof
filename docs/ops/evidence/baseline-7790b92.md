@@ -8,7 +8,7 @@ Plan reference: [implementation-plan.md](../../next-release/implementation-plan.
 | --- | --- |
 | Baseline | `main` 7790b92 "Preserve request scope across Forge storage key ordering" |
 | Contains | database b547619, frontend ef8dbf3, ai-backend baf56b0, deploy-server 021e262, plus the PR-verification commits 99c11f4..7790b92 |
-| Forge production | 2.1.0, deployed from 40c4819 (before the PR-verification work). **`main` is not deployed yet.** |
+| Forge production | 2.3.0 and the runner ran this commit on 2026-12-14 ([acceptance](../../next-release/cloud-acceptance-2026-12-14.md)). Current production is 2.5.0 ([2026-12-21](../../next-release/cloud-acceptance-2026-12-21.md)). |
 
 ## Gates
 
@@ -37,6 +37,22 @@ CI runs on 7790b92: `Verification` 49213157753 and `ops` 49213157725, both succe
 | Packages | `evoproof` 0.1.0 (root), `evoproof-frontend` 0.1.0, `evoproof-data` (database) |
 | Lockfiles | `package-lock.json`, `frontend/package-lock.json`, `database/package-lock.json` |
 
-## Open: runner unreachable
+## Runner outage on 2026-12-14/15: explained
 
-On 2026-12-15 about 00:00 ICT, the runner hostname still resolves to the VM's static IP, but TCP 443 and 22 both time out. The laptop's own internet works. This looks like the VM is stopped or deallocated, or a network security group change. Possibly the Azure for Students credit ran out or auto-shutdown kicked in. The subscription owner (Dương) needs to check it. Until then, the Jira panel and MCP calls can't run new assessments.
+The 0/6 smoke result was a deliberate shutdown. The VM was deallocated at 14:32 ICT on 2026-12-14 to control cost, after a 6/6 smoke on this commit ([acceptance](../../next-release/cloud-acceptance-2026-12-14.md)).
+
+## Follow-up on 2026-12-21
+
+Checked by Mingpham from the macOS laptop, on `main` 62bf422 merged with this record.
+
+| Check | Result |
+| --- | --- |
+| Root backend tests | PASS 28/28 |
+| Database typecheck and tests | PASS, 38/38 |
+| Frontend build | PASS |
+| Remote smoke, about 15:54 ICT | **FAIL 0/6**, all timeouts. TCP 443, 80 and 22 still timed out at 16:10 ICT. Cause not confirmed. The same-day acceptance record reports 6/6 earlier. |
+| MCP `get_engineering_context` on EVO-2 | PASS, returns the approved contract |
+| MCP `get_engineering_context` on EVC-1 and EVC-2 | `not_found` |
+| MCP `get_assessment` on EVC-1, run a05b9ee0 | `not_found`, so **digest parity is not checked yet** |
+
+The app returns `not_found` when Jira answers 404. The connected account probably has no access to the EVC space. Not confirmed in Jira.
